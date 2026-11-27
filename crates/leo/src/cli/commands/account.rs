@@ -494,24 +494,7 @@ fn wait_for_keypress() {
 #[cfg(test)]
 mod tests {
     use super::{decrypt_ciphertext, sign_message, verify_message};
-    use snarkvm::{
-        prelude::{
-            Address,
-            Identifier,
-            Network,
-            Plaintext,
-            PrivateKey,
-            Process,
-            ProgramID,
-            Record,
-            Scalar,
-            TestRng,
-            U8,
-            Uniform,
-            ViewKey,
-        },
-        synthesizer::program::StackTrait,
-    };
+    use snarkvm::prelude::{Address, Network, Plaintext, PrivateKey, Record, Scalar, TestRng, Uniform, ViewKey};
     use std::str::FromStr;
 
     type CurrentNetwork = snarkvm::prelude::MainnetV0;
@@ -590,7 +573,7 @@ mod tests {
     #[test]
     fn test_decrypt() -> anyhow::Result<()> {
         // Initialize an RNG.
-        let mut rng = &mut TestRng::default();
+        let rng = &mut TestRng::default();
 
         // Test decryption with a private key
         let private_key =
@@ -601,17 +584,13 @@ mod tests {
         let address = Address::<CurrentNetwork>::try_from(&view_key)?;
 
         // Create a random record.
-        let process = Process::<CurrentNetwork>::load()?;
-        let stack = process.get_stack(ProgramID::from_str("credits.aleo")?)?;
         let randomizer = Scalar::<CurrentNetwork>::rand(rng);
         let nonce = CurrentNetwork::g_scalar_multiply(&randomizer);
-        let record = stack.sample_record(&address, &Identifier::from_str("credits").unwrap(), nonce, &mut rng)?;
-        let record = Record::<CurrentNetwork, Plaintext<CurrentNetwork>>::from_plaintext(
-            record.owner().clone(),
-            record.data().clone(),
-            nonce,
-            U8::new(u8::rand(rng) % 2),
-        )?;
+        let record = Record::<CurrentNetwork, Plaintext<CurrentNetwork>>::from_str(&format!(
+            "{{ owner: {address}.private, microcredits: {}u64.private, _nonce: {nonce}.public, _version: {}u8.public }}",
+            u64::rand(rng),
+            u8::rand(rng) % 2,
+        ))?;
         let record_string = record.to_string();
         let ciphertext = record.encrypt(randomizer)?;
         let ciphertext_string = ciphertext.to_string();
