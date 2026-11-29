@@ -38,9 +38,12 @@ impl WriteTransformingVisitor<'_> {
 }
 
 impl WriteTransformingVisitor<'_> {
-    fn reconstruct_identifier(&mut self, input: Identifier) -> (Expression, Vec<Statement>) {
+    fn build_aggregate_expression(
+        &mut self,
+        input: Identifier,
+        statements: &mut Vec<Statement>,
+    ) -> Option<(Expression, Type)> {
         let ty = self.state.type_table.get(&input.id()).unwrap();
-        let mut statements = Vec::new();
         if let Some(array_members) = self.array_members.get(&input.name) {
             // Build the array expression from the members.
             let id = self.state.node_builder.next_id();
@@ -59,14 +62,7 @@ impl WriteTransformingVisitor<'_> {
                 span: Default::default(),
                 id,
             };
-            let statement = AssignStatement {
-                place: Path::from(input).to_local().into(),
-                value: expr.into(),
-                span: Default::default(),
-                id: self.state.node_builder.next_id(),
-            };
-            statements.push(statement.into());
-            (Path::from(input).to_local().into(), statements)
+            Some((expr.into(), ty))
         } else if let Some(composite_members) = self.composite_members.get(&input.name) {
             // Build the composite expression from the members.
             let id = self.state.node_builder.next_id();
@@ -96,18 +92,80 @@ impl WriteTransformingVisitor<'_> {
                 span: Default::default(),
                 id,
             };
-            let statement = AssignStatement {
-                place: Path::from(input).to_local().into(),
-                value: expr.into(),
-                span: Default::default(),
-                id: self.state.node_builder.next_id(),
-            };
-            statements.push(statement.into());
-            (Path::from(input).to_local().into(), statements)
+            Some((expr.into(), ty))
+        } else {
+            None
+        }
+    }
+
+    fn reconstruct_identifier(&mut self, input: Identifier) -> (Expression, Vec<Statement>) {
+        let mut statements = Vec::new();
+        if let Some((expr, ty)) = self.build_aggregate_expression(input, &mut statements) {
+            if self.is_conditional_definition(input.name) {
+                // Keep `input` unassigned until branch exit so the following SSA pass does not
+                // rename its final definition away from post-branch phi references.
+                let tmp_id = self.state.node_builder.next_id();
+                let tmp_name = self.state.assigner.unique_symbol(format_args!("{}#read", input.name), "$");
+                self.state.type_table.insert(tmp_id, ty);
+                let tmp = Identifier::new(tmp_name, tmp_id);
+                let statement = DefinitionStatement {
+                    place: DefinitionPlace::Single(tmp),
+                    type_: None,
+                    value: expr,
+                    span: Default::default(),
+                    id: self.state.node_builder.next_id(),
+                };
+                statements.push(statement.into());
+                let path_id = self.state.node_builder.next_id();
+                self.state.type_table.insert(path_id, ty);
+                (Path::from(Identifier::new(tmp_name, path_id)).to_local().into(), statements)
+            } else {
+                let statement = AssignStatement {
+                    place: Path::from(input).to_local().into(),
+                    value: expr,
+                    span: Default::default(),
+                    id: self.state.node_builder.next_id(),
+                };
+                statements.push(statement.into());
+                (Path::from(input).to_local().into(), statements)
+            }
         } else {
             // This is not a composite or array whose members are written to, so there's nothing to do.
             (Path::from(input).to_local().into(), Default::default())
         }
+    }
+
+    fn reconstruct_conditional_block(&mut self, block: Block) -> (Block, Vec<Statement>) {
+        self.conditional_definitions.push(Vec::new());
+        let (mut block, additional) = self.reconstruct_block(block);
+        let defined = self.conditional_definitions.pop().expect("Pushed above.");
+
+        if !defined.is_empty() {
+            let mut finalized = Vec::new();
+            for ident in defined {
+                if let Some((expr, _)) = self.build_aggregate_expression(ident, &mut finalized) {
+                    let def = DefinitionStatement {
+                        place: DefinitionPlace::Single(ident),
+                        type_: None,
+                        value: expr,
+                        span: Default::default(),
+                        id: self.state.node_builder.next_id(),
+                    };
+                    finalized.push(def.into());
+                    self.array_members.shift_remove(&ident.name);
+                    self.composite_members.shift_remove(&ident.name);
+                }
+            }
+            if matches!(block.statements.last(), Some(Statement::Return(_))) {
+                let ret = block.statements.pop().expect("Checked above.");
+                block.statements.extend(finalized);
+                block.statements.push(ret);
+            } else {
+                block.statements.extend(finalized);
+            }
+        }
+
+        (block, additional)
     }
 }
 
@@ -422,16 +480,53 @@ impl AstReconstructor for WriteTransformingVisitor<'_> {
     fn reconstruct_definition(&mut self, mut input: DefinitionStatement) -> (Statement, Self::AdditionalOutput) {
         let (value, mut statements) = self.reconstruct_expression(input.value, &());
         input.value = value;
-        match input.place.clone() {
-            DefinitionPlace::Single(identifier) => {
-                statements.push(input.into());
-                self.define_variable_members(identifier, &mut statements);
-            }
-            DefinitionPlace::Multiple(identifiers) => {
-                statements.push(input.into());
-                for &identifier in identifiers.iter() {
+        if self.conditional_definitions.is_empty() {
+            match input.place.clone() {
+                DefinitionPlace::Single(identifier) => {
+                    statements.push(input.into());
                     self.define_variable_members(identifier, &mut statements);
                 }
+                DefinitionPlace::Multiple(identifiers) => {
+                    statements.push(input.into());
+                    for &identifier in identifiers.iter() {
+                        self.define_variable_members(identifier, &mut statements);
+                    }
+                }
+            }
+        } else {
+            let mut deferred = Vec::new();
+            match &mut input.place {
+                DefinitionPlace::Single(identifier) => {
+                    if self.is_split(identifier.name) {
+                        let orig = *identifier;
+                        let ty = self.state.type_table.get(&orig.id()).unwrap();
+                        let init_id = self.state.node_builder.next_id();
+                        let init_name = self.state.assigner.unique_symbol(format_args!("{}#init", orig.name), "$");
+                        self.state.type_table.insert(init_id, ty);
+                        let init_ident = Identifier::new(init_name, init_id);
+                        *identifier = init_ident;
+                        deferred.push((orig, init_ident));
+                    }
+                }
+                DefinitionPlace::Multiple(identifiers) => {
+                    for identifier in identifiers.iter_mut() {
+                        if self.is_split(identifier.name) {
+                            let orig = *identifier;
+                            let ty = self.state.type_table.get(&orig.id()).unwrap();
+                            let init_id = self.state.node_builder.next_id();
+                            let init_name = self.state.assigner.unique_symbol(format_args!("{}#init", orig.name), "$");
+                            self.state.type_table.insert(init_id, ty);
+                            let init_ident = Identifier::new(init_name, init_id);
+                            *identifier = init_ident;
+                            deferred.push((orig, init_ident));
+                        }
+                    }
+                }
+            }
+            statements.push(input.into());
+            for (orig, init_ident) in deferred {
+                self.define_variable_members_from(orig, init_ident, &mut statements);
+                self.conditional_definitions.last_mut().expect("Checked non-empty above.").push(orig);
             }
         }
         (Statement::dummy(), statements)
@@ -453,12 +548,18 @@ impl AstReconstructor for WriteTransformingVisitor<'_> {
 
     fn reconstruct_conditional(&mut self, input: leo_ast::ConditionalStatement) -> (Statement, Self::AdditionalOutput) {
         let (condition, mut statements) = self.reconstruct_expression(input.condition, &());
-        let (then, statements2) = self.reconstruct_block(input.then);
+        let (then, statements2) = self.reconstruct_conditional_block(input.then);
         statements.extend(statements2);
         let otherwise = input.otherwise.map(|oth| {
-            let (expr, statements3) = self.reconstruct_statement(*oth);
+            let (stmt, statements3) = match *oth {
+                Statement::Block(block) => {
+                    let (block, stmts) = self.reconstruct_conditional_block(block);
+                    (Statement::Block(block), stmts)
+                }
+                other => self.reconstruct_statement(other),
+            };
             statements.extend(statements3);
-            Box::new(expr)
+            Box::new(stmt)
         });
         (ConditionalStatement { condition, then, otherwise, ..input }.into(), statements)
     }

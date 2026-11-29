@@ -1,0 +1,82 @@
+program test.aleo;
+
+struct S:
+    m0 as i16;
+    m1 as i16;
+
+function array_store:
+    input r0 as u32.private;
+    is.eq r0 2u32 into r1;
+    ternary r1 7u8 16u8 into r2;
+    ternary r1 0u8 13u8 into r3;
+    cast r2 r3 into r4 as [u8; 2u32];
+    output r4[1u32] as u8.private;
+
+function struct_store:
+    input r0 as u32.private;
+    is.eq r0 2u32 into r1;
+    ternary r1 3i16 1i16 into r2;
+    ternary r1 9i16 2i16 into r3;
+    cast r2 r3 into r4 as S;
+    output r4.m1 as i16.private;
+
+function nested_array_store:
+    input r0 as boolean.private;
+    ternary r0 5u8 1u8 into r1;
+    ternary r0 99u8 2u8 into r2;
+    cast r1 r2 into r3 as [u8; 2u32];
+    ternary r0 7u8 3u8 into r4;
+    ternary r0 8u8 4u8 into r5;
+    cast r4 r5 into r6 as [u8; 2u32];
+    cast r3 r6 into r7 as [[u8; 2u32]; 2u32];
+    output r7[0u32][1u32] as u8.private;
+
+function nested_if_store:
+    input r0 as boolean.private;
+    input r1 as boolean.private;
+    ternary r1 0u8 9u8 into r2;
+    cast 7u8 r2 into r3 as [u8; 2u32];
+    ternary r0 r3[0u32] 16u8 into r4;
+    ternary r0 r3[1u32] 13u8 into r5;
+    cast r4 r5 into r6 as [u8; 2u32];
+    output r6[1u32] as u8.private;
+
+function mid_branch_read:
+    input r0 as boolean.private;
+    ternary r0 7u8 16u8 into r1;
+    ternary r0 0u8 13u8 into r2;
+    cast r1 r2 into r3 as [u8; 2u32];
+    ternary r0 9u8 0u8 into r4;
+    cast r4 r3[1u32] into r5 as [u8; 2u32];
+    output r5 as [u8; 2u32].private;
+
+constructor:
+    assert.eq edition 0u16;
+status: success
+output: 0u8
+status: success
+output: 13u8
+status: success
+output: 9i16
+status: success
+output: 2i16
+status: success
+output: 99u8
+status: success
+output: 2u8
+status: success
+output: 0u8
+status: success
+output: 9u8
+status: success
+output: 13u8
+status: success
+output: [
+  9u8,
+  0u8
+]
+status: success
+output: [
+  0u8,
+  13u8
+]
