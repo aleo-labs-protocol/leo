@@ -1,0 +1,9 @@
+[ETYC0372198] Error: external calls cannot be used inside a conditional branch
+   ╭─[ compiler-test:8:38 ]
+   │
+ 8 │             let t: dep.aleo::Token = dep.aleo::mint(to, amt);
+   │ 
+   │ Help: Move the external call outside the surrounding `if`/`else` block or ternary arm and select the result afterwards.
+   │ 
+   │ Note: An external call compiles to an unconditional AVM `call`, so the callee executes and commits its effects even when the branch is not taken.
+───╯

@@ -1266,6 +1266,13 @@ impl AstVisitor for TypeCheckingVisitor<'_> {
             self.emit_err(crate::errors::type_checker::external_final_fn_writes_state(&input.function, input.span));
         }
 
+        // An external entry call compiles to an unconditional AVM `call`. Because flattening evaluates both
+        // branches and only selects values with `ternary`, a guarded external call still executes and commits
+        // its effects even when the branch is not taken.
+        if func.variant.is_entry() && callee_program != current_program && self.scope_state.is_conditional {
+            self.emit_err(crate::errors::type_checker::external_call_in_conditional(input.span));
+        }
+
         // Regular `fn`s are inlined into the caller's scope; if any transitively-called function
         // reaches an off-chain-only intrinsic (`_self_caller` / `_self_signer`), the inlined body
         // would emit e.g. `self.caller` in the caller's context. Record this callsite so a

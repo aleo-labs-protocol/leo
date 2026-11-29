@@ -1150,6 +1150,16 @@ pub(crate) fn external_final_fn_writes_state(function: impl Display, span: Span)
     .with_help("Call a transition in that program instead, or make the `final fn` read-only.")
 }
 
+pub(crate) fn external_call_in_conditional(span: Span) -> Formatted {
+    Formatted::error(CODE_PREFIX, CODE_MASK + 198, "external calls cannot be used inside a conditional branch", span)
+        .with_note(
+            "An external call compiles to an unconditional AVM `call`, so the callee executes and commits its effects even when the branch is not taken.",
+        )
+        .with_help(
+            "Move the external call outside the surrounding `if`/`else` block or ternary arm and select the result afterwards.",
+        )
+}
+
 // TypeCheckerWarning builder functions
 
 pub(crate) fn caller_as_record_owner(record_name: impl Display, span: Span) -> Formatted {
