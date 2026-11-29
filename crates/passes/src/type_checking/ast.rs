@@ -1267,9 +1267,12 @@ impl AstVisitor for TypeCheckingVisitor<'_> {
         }
 
         // An external entry call compiles to an unconditional AVM `call`. Because flattening evaluates both
-        // branches and only selects values with `ternary`, a guarded external call still executes and commits
-        // its effects even when the branch is not taken.
-        if func.variant.is_entry() && callee_program != current_program && self.scope_state.is_conditional {
+        // branches (and fallthrough paths after a conditional early return) and only selects values with
+        // `ternary`, a guarded external call still executes and commits its effects even when not taken.
+        if func.variant.is_entry()
+            && callee_program != current_program
+            && (self.scope_state.is_conditional || self.scope_state.has_conditional_return)
+        {
             self.emit_err(crate::errors::type_checker::external_call_in_conditional(input.span));
         }
 
@@ -2714,5 +2717,8 @@ impl AstVisitor for TypeCheckingVisitor<'_> {
         // Set the `has_return` flag after processing `input.expression` so that we don't error out
         // on something like `return async { .. }`.
         self.scope_state.has_return = true;
+        if self.scope_state.is_conditional {
+            self.scope_state.has_conditional_return = true;
+        }
     }
 }
