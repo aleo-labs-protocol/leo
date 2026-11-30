@@ -52,6 +52,11 @@ pub struct WriteTransformingVisitor<'a> {
     /// For any array whose members are written to, a vec containing the variables for each index.
     pub array_members: IndexMap<Symbol, Vec<Identifier>>,
 
+    /// Stack of split aggregates defined inside active conditional branches.
+    /// Each entry is finalized as a single definition before leaving its defining branch so the
+    /// subsequent SSA pass can resolve in-branch member reassignments.
+    pub conditional_definitions: Vec<IndexMap<Symbol, Identifier>>,
+
     pub program: Symbol,
 }
 
@@ -61,6 +66,7 @@ impl<'a> WriteTransformingVisitor<'a> {
             state,
             composite_members: Default::default(),
             array_members: Default::default(),
+            conditional_definitions: Default::default(),
             program: Symbol::intern(""),
         };
 
@@ -70,11 +76,33 @@ impl<'a> WriteTransformingVisitor<'a> {
         wtf.0
     }
 
+    /// Returns whether `name` has been split into member variables.
+    pub fn is_split(&self, name: Symbol) -> bool {
+        self.array_members.contains_key(&name) || self.composite_members.contains_key(&name)
+    }
+
+    /// Returns whether `name` is a split aggregate defined inside an enclosing conditional branch
+    /// that has not yet been finalized at branch exit.
+    pub fn is_conditional_definition(&self, name: Symbol) -> bool {
+        self.conditional_definitions.iter().rev().any(|frame| frame.contains_key(&name))
+    }
+
     /// If `name` is a composite or array whose members are written to, make
     /// `DefinitionStatement`s for each of its variables that will correspond to
     /// the members. Note that we create them for all members; unnecessary ones
     /// will be removed by DCE.
     pub fn define_variable_members(&mut self, name: Identifier, accumulate: &mut Vec<Statement>) {
+        self.define_variable_members_from(name, name, accumulate);
+    }
+
+    /// Like `define_variable_members`, but initializes the member variables of `name` by reading
+    /// from `source` instead of `name`.
+    pub fn define_variable_members_from(
+        &mut self,
+        name: Identifier,
+        source: Identifier,
+        accumulate: &mut Vec<Statement>,
+    ) {
         // The `cloned` here and in the branch below are unfortunate but we need
         // to mutably borrow `self` again below.
         if let Some(members) = self.array_members.get(&name.name).cloned() {
@@ -88,7 +116,7 @@ impl<'a> WriteTransformingVisitor<'a> {
                 );
                 self.state.type_table.insert(index.id(), leo_ast::Type::U32);
                 let access = ArrayAccess {
-                    array: Path::from(name).to_local().into(),
+                    array: Path::from(source).to_local().into(),
                     index: index.into(),
                     span: Default::default(),
                     id: self.state.node_builder.next_id(),
@@ -110,7 +138,7 @@ impl<'a> WriteTransformingVisitor<'a> {
             for (&field_name, &member) in members.clone().iter() {
                 // Create a definition for each field.
                 let access = MemberAccess {
-                    inner: Path::from(name).to_local().into(),
+                    inner: Path::from(source).to_local().into(),
                     name: Identifier::new(field_name, self.state.node_builder.next_id()),
                     span: Default::default(),
                     id: self.state.node_builder.next_id(),
