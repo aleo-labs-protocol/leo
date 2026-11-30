@@ -1,9 +1,18 @@
-[ETYC0372198] Error: external calls cannot be used inside a conditional branch
+[ETYC0372198] Error: external entry calls cannot depend on a condition
    ╭─[ compiler-test:8:38 ]
    │
  8 │             let t: dep.aleo::Token = dep.aleo::mint(to, amt);
    │ 
-   │ Help: Move the external call outside the surrounding `if`/`else` block or ternary arm and select the result afterwards.
+   │ Help: If the call must run on every path, make it before the condition. Otherwise, use a separate entry point for the path that needs the call.
    │ 
-   │ Note: An external call compiles to an unconditional AVM `call`, so the callee executes and commits its effects even when the branch is not taken.
+   │ Note: An external entry call compiles to an unconditional AVM `call` and would execute even on paths that skip the call in Leo.
 ───╯
+[ETYC0372198] Error: external entry calls cannot depend on a condition
+    ╭─[ compiler-test:18:34 ]
+    │
+ 18 │         let t: dep.aleo::Token = dep.aleo::mint(to, amt);
+    │ 
+    │ Help: If the call must run on every path, make it before the condition. Otherwise, use a separate entry point for the path that needs the call.
+    │ 
+    │ Note: An external entry call compiles to an unconditional AVM `call` and would execute even on paths that skip the call in Leo.
+────╯

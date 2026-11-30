@@ -2624,6 +2624,7 @@ impl AstVisitor for TypeCheckingVisitor<'_> {
 
             let prior_has_return = core::mem::take(&mut slf.scope_state.has_return);
             let prior_has_finalize = core::mem::take(&mut slf.scope_state.has_called_finalize);
+            let prior_conditional_return = slf.scope_state.has_conditional_return;
 
             slf.visit_block(&input.block);
 
@@ -2641,6 +2642,8 @@ impl AstVisitor for TypeCheckingVisitor<'_> {
 
             slf.scope_state.has_return = prior_has_return;
             slf.scope_state.has_called_finalize = prior_has_finalize;
+            // A loop can have zero iterations. Type checking after unrolling sees the returns that remain.
+            slf.scope_state.has_conditional_return = prior_conditional_return;
         });
     }
 

@@ -25,6 +25,14 @@ program test.aleo {
         return out;
     }
 
+    fn mint_after_guard(c: bool, to: address, amt: u64) -> u64 {
+        if !c {
+            return 0u64;
+        }
+        let t: dep.aleo::Token = dep.aleo::mint(to, amt);
+        return t.amount;
+    }
+
     @noupgrade
     constructor() {}
 }

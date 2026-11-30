@@ -1151,12 +1151,12 @@ pub(crate) fn external_final_fn_writes_state(function: impl Display, span: Span)
 }
 
 pub(crate) fn external_call_in_conditional(span: Span) -> Formatted {
-    Formatted::error(CODE_PREFIX, CODE_MASK + 198, "external calls cannot be used inside a conditional branch", span)
+    Formatted::error(CODE_PREFIX, CODE_MASK + 198, "external entry calls cannot depend on a condition", span)
         .with_note(
-            "An external call compiles to an unconditional AVM `call`, so the callee executes and commits its effects even when the branch is not taken.",
+            "An external entry call compiles to an unconditional AVM `call` and would execute even on paths that skip the call in Leo.",
         )
         .with_help(
-            "Move the external call outside the surrounding `if`/`else` block or ternary arm and select the result afterwards.",
+            "If the call must run on every path, make it before the condition. Otherwise, use a separate entry point for the path that needs the call.",
         )
 }
 
