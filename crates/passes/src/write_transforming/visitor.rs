@@ -55,7 +55,7 @@ pub struct WriteTransformingVisitor<'a> {
     /// Stack of split aggregates defined inside active conditional branches.
     /// Each entry is finalized as a single definition before leaving its defining branch so the
     /// subsequent SSA pass can resolve in-branch member reassignments.
-    pub conditional_definitions: Vec<Vec<Identifier>>,
+    pub conditional_definitions: Vec<IndexMap<Symbol, Identifier>>,
 
     pub program: Symbol,
 }
@@ -84,7 +84,7 @@ impl<'a> WriteTransformingVisitor<'a> {
     /// Returns whether `name` is a split aggregate defined inside an enclosing conditional branch
     /// that has not yet been finalized at branch exit.
     pub fn is_conditional_definition(&self, name: Symbol) -> bool {
-        self.conditional_definitions.iter().any(|frame| frame.iter().any(|ident| ident.name == name))
+        self.conditional_definitions.iter().rev().any(|frame| frame.contains_key(&name))
     }
 
     /// If `name` is a composite or array whose members are written to, make

@@ -136,13 +136,13 @@ impl WriteTransformingVisitor<'_> {
     }
 
     fn reconstruct_conditional_block(&mut self, block: Block) -> (Block, Vec<Statement>) {
-        self.conditional_definitions.push(Vec::new());
+        self.conditional_definitions.push(Default::default());
         let (mut block, additional) = self.reconstruct_block(block);
         let defined = self.conditional_definitions.pop().expect("Pushed above.");
 
         if !defined.is_empty() {
             let mut finalized = Vec::new();
-            for ident in defined {
+            for ident in defined.into_values() {
                 if let Some((expr, _)) = self.build_aggregate_expression(ident, &mut finalized) {
                     let def = DefinitionStatement {
                         place: DefinitionPlace::Single(ident),
@@ -152,8 +152,8 @@ impl WriteTransformingVisitor<'_> {
                         id: self.state.node_builder.next_id(),
                     };
                     finalized.push(def.into());
-                    self.array_members.shift_remove(&ident.name);
-                    self.composite_members.shift_remove(&ident.name);
+                    self.array_members.swap_remove(&ident.name);
+                    self.composite_members.swap_remove(&ident.name);
                 }
             }
             if matches!(block.statements.last(), Some(Statement::Return(_))) {
@@ -480,55 +480,29 @@ impl AstReconstructor for WriteTransformingVisitor<'_> {
     fn reconstruct_definition(&mut self, mut input: DefinitionStatement) -> (Statement, Self::AdditionalOutput) {
         let (value, mut statements) = self.reconstruct_expression(input.value, &());
         input.value = value;
-        if self.conditional_definitions.is_empty() {
-            match input.place.clone() {
-                DefinitionPlace::Single(identifier) => {
-                    statements.push(input.into());
-                    self.define_variable_members(identifier, &mut statements);
-                }
-                DefinitionPlace::Multiple(identifiers) => {
-                    statements.push(input.into());
-                    for &identifier in identifiers.iter() {
-                        self.define_variable_members(identifier, &mut statements);
-                    }
-                }
+        let identifiers = match &mut input.place {
+            DefinitionPlace::Single(identifier) => std::slice::from_mut(identifier),
+            DefinitionPlace::Multiple(identifiers) => identifiers.as_mut_slice(),
+        };
+        let mut member_definitions = Vec::new();
+        for identifier in identifiers {
+            let original = *identifier;
+            if !self.is_split(original.name) {
+                continue;
             }
-        } else {
-            let mut deferred = Vec::new();
-            match &mut input.place {
-                DefinitionPlace::Single(identifier) => {
-                    if self.is_split(identifier.name) {
-                        let orig = *identifier;
-                        let ty = self.state.type_table.get(&orig.id()).unwrap();
-                        let init_id = self.state.node_builder.next_id();
-                        let init_name = self.state.assigner.unique_symbol(format_args!("{}#init", orig.name), "$");
-                        self.state.type_table.insert(init_id, ty);
-                        let init_ident = Identifier::new(init_name, init_id);
-                        *identifier = init_ident;
-                        deferred.push((orig, init_ident));
-                    }
-                }
-                DefinitionPlace::Multiple(identifiers) => {
-                    for identifier in identifiers.iter_mut() {
-                        if self.is_split(identifier.name) {
-                            let orig = *identifier;
-                            let ty = self.state.type_table.get(&orig.id()).unwrap();
-                            let init_id = self.state.node_builder.next_id();
-                            let init_name = self.state.assigner.unique_symbol(format_args!("{}#init", orig.name), "$");
-                            self.state.type_table.insert(init_id, ty);
-                            let init_ident = Identifier::new(init_name, init_id);
-                            *identifier = init_ident;
-                            deferred.push((orig, init_ident));
-                        }
-                    }
-                }
+            if let Some(frame) = self.conditional_definitions.last_mut() {
+                // Reserve the original name for the value assembled at branch exit.
+                let ty = self.state.type_table.get(&original.id()).expect("The type checker typed this definition.");
+                let init_id = self.state.node_builder.next_id();
+                let init_name = self.state.assigner.unique_symbol(format_args!("{}#init", original.name), "$");
+                self.state.type_table.insert(init_id, ty);
+                *identifier = Identifier::new(init_name, init_id);
+                frame.insert(original.name, original);
             }
-            statements.push(input.into());
-            for (orig, init_ident) in deferred {
-                self.define_variable_members_from(orig, init_ident, &mut statements);
-                self.conditional_definitions.last_mut().expect("Checked non-empty above.").push(orig);
-            }
+            self.define_variable_members_from(original, *identifier, &mut member_definitions);
         }
+        statements.push(input.into());
+        statements.extend(member_definitions);
         (Statement::dummy(), statements)
     }
 

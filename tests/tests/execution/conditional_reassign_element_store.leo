@@ -46,11 +46,23 @@ input = ["true"]
 program = "test.aleo"
 function = "mid_branch_read"
 input = ["false"]
+[case]
+program = "test.aleo"
+function = "tuple_else_store"
+input = ["true", "5u8"]
+[case]
+program = "test.aleo"
+function = "tuple_else_store"
+input = ["false", "5u8"]
 */
 
 struct S {
     m0: i16,
     m1: i16,
+}
+
+fn make_pair(x: u8) -> ([u8; 2], u8) {
+    return ([x, 7u8], x);
 }
 
 program test.aleo {
@@ -102,6 +114,18 @@ program test.aleo {
             a[1u32] = 0u8;
         }
         return [snap, a[1u32]];
+    }
+
+    fn tuple_else_store(c: bool, x: u8) -> [u8; 2] {
+        let result: [u8; 2] = [0u8, 0u8];
+        if c {
+            result = [1u8, 2u8];
+        } else {
+            let (values, replacement) = make_pair(x);
+            values[1u32] = replacement;
+            result = values;
+        }
+        return result;
     }
 
     @noupgrade
