@@ -23,16 +23,27 @@ mapping totals:
     key as address.public;
     value as u64.public;
 
+function call_after_empty_loop:
+    input r0 as u32.private;
+    call data.aleo/dummy r0 into r1;
+    output r1 as u32.private;
+
 function cache_total:
     input r0 as address.private;
-    async cache_total r0 into r1;
-    output r1 as caller.aleo/cache_total.future;
+    input r1 as boolean.private;
+    async cache_total r1 r0 into r2;
+    output r2 as caller.aleo/cache_total.future;
 
 finalize cache_total:
-    input r0 as address.public;
-    call data.aleo/get_balance r0 into r1;
-    add r1 100u64 into r2;
-    set r2 into totals[r0];
+    input r0 as boolean.public;
+    input r1 as address.public;
+    branch.eq r0 false to end_then_0_0;
+    call data.aleo/get_balance r1 into r2;
+    add r2 100u64 into r3;
+    set r3 into totals[r1];
+    branch.eq true true to end_otherwise_0_1;
+    position end_then_0_0;
+    position end_otherwise_0_1;
 
 constructor:
     assert.eq edition 0u16;

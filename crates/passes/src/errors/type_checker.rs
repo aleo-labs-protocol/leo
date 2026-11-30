@@ -1150,6 +1150,16 @@ pub(crate) fn external_final_fn_writes_state(function: impl Display, span: Span)
     .with_help("Call a transition in that program instead, or make the `final fn` read-only.")
 }
 
+pub(crate) fn external_call_in_conditional(span: Span) -> Formatted {
+    Formatted::error(CODE_PREFIX, CODE_MASK + 198, "external entry calls cannot depend on a condition", span)
+        .with_note(
+            "An external entry call compiles to an unconditional AVM `call` and would execute even on paths that skip the call in Leo.",
+        )
+        .with_help(
+            "If the call must run on every path, make it before the condition. Otherwise, use a separate entry point for the path that needs the call.",
+        )
+}
+
 // TypeCheckerWarning builder functions
 
 pub(crate) fn caller_as_record_owner(record_name: impl Display, span: Span) -> Formatted {
