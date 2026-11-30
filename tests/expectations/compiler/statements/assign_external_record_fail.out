@@ -5,12 +5,30 @@
     │ 
     │ Help: External record variables cannot be assigned in conditional scopes narrower than where they were defined. Move the assignment to the same scope as the declaration.
 ────╯
+[ETYC0372198] Error: external entry calls cannot depend on a condition
+    ╭─[ compiler-test:12:18 ]
+    │
+ 12 │             r1 = test0.aleo::foo();
+    │ 
+    │ Help: If the call must run on every path, make it before the condition. Otherwise, use a separate entry point for the path that needs the call.
+    │ 
+    │ Note: An external entry call compiles to an unconditional AVM `call` and would execute even on paths that skip the call in Leo.
+────╯
 [ETYC0372137] Error: cannot assign to the tuple `(test0.aleo::R, test0.aleo::R)` containing an external record in this conditional scope
     ╭─[ compiler-test:21:13 ]
     │
  21 │             tupl.0 = test0.aleo::foo();
     │ 
     │ Help: Tuples containing external records cannot be assigned in conditional scopes narrower than where they were defined. Move the assignment to the same scope as the declaration.
+────╯
+[ETYC0372198] Error: external entry calls cannot depend on a condition
+    ╭─[ compiler-test:21:22 ]
+    │
+ 21 │             tupl.0 = test0.aleo::foo();
+    │ 
+    │ Help: If the call must run on every path, make it before the condition. Otherwise, use a separate entry point for the path that needs the call.
+    │ 
+    │ Note: An external entry call compiles to an unconditional AVM `call` and would execute even on paths that skip the call in Leo.
 ────╯
 [ETYC0372137] Error: cannot assign to the tuple `(test0.aleo::R, test0.aleo::R)` containing an external record in this conditional scope
     ╭─[ compiler-test:25:13 ]
@@ -19,10 +37,46 @@
     │ 
     │ Help: Tuples containing external records cannot be assigned in conditional scopes narrower than where they were defined. Move the assignment to the same scope as the declaration.
 ────╯
+[ETYC0372198] Error: external entry calls cannot depend on a condition
+    ╭─[ compiler-test:25:21 ]
+    │
+ 25 │             tupl = (test0.aleo::foo(), test0.aleo::foo());
+    │ 
+    │ Help: If the call must run on every path, make it before the condition. Otherwise, use a separate entry point for the path that needs the call.
+    │ 
+    │ Note: An external entry call compiles to an unconditional AVM `call` and would execute even on paths that skip the call in Leo.
+────╯
+[ETYC0372198] Error: external entry calls cannot depend on a condition
+    ╭─[ compiler-test:25:40 ]
+    │
+ 25 │             tupl = (test0.aleo::foo(), test0.aleo::foo());
+    │ 
+    │ Help: If the call must run on every path, make it before the condition. Otherwise, use a separate entry point for the path that needs the call.
+    │ 
+    │ Note: An external entry call compiles to an unconditional AVM `call` and would execute even on paths that skip the call in Leo.
+────╯
 [ETYC0372135] Error: cannot assign to a member of the external record `test0.aleo::R`
     ╭─[ compiler-test:33:9 ]
     │
  33 │         r.x = x;
     │ 
     │ Help: External records are immutable from the consumer's side. Produce a new record value with the desired field instead.
+────╯
+[ETYC0372198] Error: external entry calls cannot depend on a condition
+    ╭─[ compiler-test:35:37 ]
+    │
+ 35 │             let r2: test0.aleo::R = test0.aleo::foo();
+    │ 
+    │ Help: If the call must run on every path, make it before the condition. Otherwise, use a separate entry point for the path that needs the call.
+    │ 
+    │ Note: An external entry call compiles to an unconditional AVM `call` and would execute even on paths that skip the call in Leo.
+────╯
+[ETYC0372198] Error: external entry calls cannot depend on a condition
+    ╭─[ compiler-test:37:18 ]
+    │
+ 37 │             r2 = test0.aleo::foo();
+    │ 
+    │ Help: If the call must run on every path, make it before the condition. Otherwise, use a separate entry point for the path that needs the call.
+    │ 
+    │ Note: An external entry call compiles to an unconditional AVM `call` and would execute even on paths that skip the call in Leo.
 ────╯
