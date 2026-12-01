@@ -34,7 +34,16 @@ use snarkvm::{
         Certificate,
         ConsensusVersion,
         Deployment,
+        DynamicRecord,
+        Entry,
+        EntryType,
         Fee,
+        Field,
+        Group,
+        Identifier,
+        Literal,
+        Owner,
+        PlaintextType,
         Program,
         ProgramID,
         ProgramOwner,
@@ -43,7 +52,10 @@ use snarkvm::{
         TestnetV0,
         ToBytes,
         Transaction,
+        U8,
+        Uniform,
         VM,
+        ValueType,
         VerifyingKey,
         check_program_plaintext_sizes,
         deployment_cost,
@@ -57,6 +69,7 @@ use snarkvm::{
 };
 
 use colored::*;
+use indexmap::IndexMap;
 use itertools::Itertools;
 use std::{
     collections::{HashMap, HashSet},
@@ -1370,8 +1383,7 @@ pub(crate) fn calculate_function_costs<N: Network, R: Rng + CryptoRng>(
         let inputs = input_types
             .into_iter()
             .map(|ty| {
-                stack
-                    .sample_value(&sample_address, &ty.into(), rng)
+                sample_input(&stack, &sample_address, &ty, rng)
                     .map_err(|e| crate::errors::custom(format!("Failed to sample value: {e}")).into())
             })
             .collect::<Result<Vec<_>>>()?;
@@ -1404,6 +1416,93 @@ pub(crate) fn calculate_function_costs<N: Network, R: Rng + CryptoRng>(
     }
 
     Ok(function_costs)
+}
+
+/// Samples an input of the given type. A sampled record is owned by `owner`.
+fn sample_input<N: Network, R: Rng + CryptoRng>(
+    stack: &Stack<N>,
+    owner: &Address<N>,
+    value_type: &ValueType<N>,
+    rng: &mut R,
+) -> anyhow::Result<Value<N>> {
+    match value_type {
+        ValueType::Constant(plaintext_type)
+        | ValueType::Public(plaintext_type)
+        | ValueType::Private(plaintext_type) => Ok(Value::Plaintext(sample_plaintext(stack, plaintext_type, rng)?)),
+        ValueType::Record(record_name) => Ok(Value::Record(sample_record(stack, owner, record_name, rng)?)),
+        ValueType::ExternalRecord(locator) => {
+            let external_stack = stack.get_external_stack(locator.program_id())?;
+            Ok(Value::Record(sample_record(&external_stack, owner, locator.resource(), rng)?))
+        }
+        ValueType::DynamicRecord => Ok(Value::DynamicRecord(DynamicRecord::new_unchecked(
+            Address::rand(rng),
+            Field::rand(rng),
+            Group::rand(rng),
+            U8::rand(rng),
+            None,
+        ))),
+        ValueType::Future(..) | ValueType::DynamicFuture => {
+            anyhow::bail!("A function input cannot be a future")
+        }
+    }
+}
+
+/// Samples a record of the given name in the program of `stack`, owned by `owner`.
+fn sample_record<N: Network, R: Rng + CryptoRng>(
+    stack: &Stack<N>,
+    owner: &Address<N>,
+    record_name: &Identifier<N>,
+    rng: &mut R,
+) -> anyhow::Result<Record<N, Plaintext<N>>> {
+    let record_type = stack.program().get_record(record_name)?;
+    let owner = match record_type.owner().is_public() {
+        true => Owner::Public(*owner),
+        false => Owner::Private(Plaintext::from(Literal::Address(*owner))),
+    };
+    let data = record_type
+        .entries()
+        .iter()
+        .map(|(entry_name, entry_type)| {
+            let entry = match entry_type {
+                EntryType::Constant(plaintext_type) => Entry::Constant(sample_plaintext(stack, plaintext_type, rng)?),
+                EntryType::Public(plaintext_type) => Entry::Public(sample_plaintext(stack, plaintext_type, rng)?),
+                EntryType::Private(plaintext_type) => Entry::Private(sample_plaintext(stack, plaintext_type, rng)?),
+            };
+            Ok((*entry_name, entry))
+        })
+        .collect::<anyhow::Result<IndexMap<_, _>>>()?;
+    Record::<N, Plaintext<N>>::from_plaintext(owner, data, Group::rand(rng), U8::rand(rng))
+}
+
+/// Samples a plaintext of the given type. A struct is one of the program of `stack`.
+fn sample_plaintext<N: Network, R: Rng + CryptoRng>(
+    stack: &Stack<N>,
+    plaintext_type: &PlaintextType<N>,
+    rng: &mut R,
+) -> anyhow::Result<Plaintext<N>> {
+    match plaintext_type {
+        PlaintextType::Literal(literal_type) => Ok(Plaintext::from(Literal::sample(*literal_type, rng))),
+        PlaintextType::Struct(struct_name) => {
+            let members = stack
+                .program()
+                .get_struct(struct_name)?
+                .members()
+                .iter()
+                .map(|(member_name, member_type)| Ok((*member_name, sample_plaintext(stack, member_type, rng)?)))
+                .collect::<anyhow::Result<IndexMap<_, _>>>()?;
+            Ok(Plaintext::Struct(members, Default::default()))
+        }
+        PlaintextType::ExternalStruct(locator) => {
+            let external_stack = stack.get_external_stack(locator.program_id())?;
+            sample_plaintext(&external_stack, &PlaintextType::Struct(*locator.resource()), rng)
+        }
+        PlaintextType::Array(array_type) => {
+            let elements = (0..**array_type.length())
+                .map(|_| sample_plaintext(stack, array_type.next_element_type(), rng))
+                .collect::<anyhow::Result<Vec<_>>>()?;
+            Ok(Plaintext::Array(elements, Default::default()))
+        }
+    }
 }
 
 #[cfg(test)]
@@ -1512,6 +1611,58 @@ mod tests {
             } else {
                 let (transactions, _) = result?.expect("The deployment plan is confirmed by --yes");
                 assert_eq!(transactions.len(), usize::from(!skip));
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn sampled_inputs_match_their_types() -> anyhow::Result<()> {
+        use snarkvm::prelude::{PrivateKey, Process, TestRng};
+
+        let rng = &mut TestRng::default();
+        let child = Program::<TestnetV0>::from_str(concat!(
+            "program sample_child.aleo;\n",
+            "struct point:\n",
+            "    x as field;\n",
+            "    y as [u8; 3u32];\n",
+            "record ticket:\n",
+            "    owner as address.public;\n",
+            "    at as point.private;\n",
+            "function noop:\n",
+            "    input r0 as ticket.record;\n",
+        ))?;
+        let parent = Program::<TestnetV0>::from_str(concat!(
+            "import sample_child.aleo;\n",
+            "program sample_parent.aleo;\n",
+            "struct pair:\n",
+            "    first as sample_child.aleo/point;\n",
+            "    second as [boolean; 2u32];\n",
+            "record token:\n",
+            "    owner as address.private;\n",
+            "    amount as u64.private;\n",
+            "    tag as pair.public;\n",
+            "function main:\n",
+            "    input r0 as pair.private;\n",
+            "    input r1 as [scalar; 2u32].public;\n",
+            "    input r2 as token.record;\n",
+            "    input r3 as sample_child.aleo/ticket.record;\n",
+            "    input r4 as dynamic.record;\n",
+        ))?;
+        let process = Process::<TestnetV0>::load()?;
+        process.lock().add_program(&child)?;
+        process.lock().add_program(&parent)?;
+        let stack = process.get_stack(parent.id())?;
+        let owner = Address::try_from(&PrivateKey::<TestnetV0>::new(rng)?)?;
+
+        let input_types = parent.get_function(&Identifier::from_str("main")?)?.input_types();
+        assert_eq!(input_types.len(), 5);
+        for input_type in &input_types {
+            let input = sample_input(&stack, &owner, input_type, rng)?;
+            stack.matches_value_type(&input, input_type)?;
+            // A sampled record is owned by `owner`, so that `owner` can authorize a call on it.
+            if let Value::Record(record) = &input {
+                assert_eq!(**record.owner(), owner);
             }
         }
         Ok(())
