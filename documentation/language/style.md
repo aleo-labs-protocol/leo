@@ -162,7 +162,7 @@ Leo file elements should be ordered:
 
 Thank you for helping make Leo better!
 
-Before contributing, please view the [Contributor Code of Conduct](https://github.com/aleo-labs-protocol/leo/blob/master/CONTRIBUTING.md).
+Before you contribute, read the [contribution guidelines](https://raw.githubusercontent.com/aleo-labs-protocol/leo/refs/heads/master/CONTRIBUTING.md).
 By participating in this project - In the issues, pull requests, or Gitter channels -
 you agree to abide by the terms.
 
@@ -185,7 +185,7 @@ Start by forking off of the `mainnet` branch to make your changes. Commit messag
 
 If you must get changes from `mainnet` after you make your fork, rebase your branch. Do not merge `mainnet` into your branch. A rebase makes the changes easier to review.
 
-For build, formatting, test, and grammar conventions, see [`CONTRIBUTING.md`](https://github.com/aleo-labs-protocol/leo/blob/master/CONTRIBUTING.md) in the repository root. The canonical commands for validation are:
+For build, formatting, test, and grammar conventions, see [`CONTRIBUTING.md`](https://raw.githubusercontent.com/aleo-labs-protocol/leo/refs/heads/master/CONTRIBUTING.md) in the repository root. The canonical commands for validation are:
 
 ```bash
 cargo check
