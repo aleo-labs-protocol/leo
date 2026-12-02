@@ -5,3 +5,17 @@
     │ 
     │ Help: If the call must run on every path, make it before the condition. Otherwise, use a separate entry point for the path that needs the call.
 ────╯
+[ETYC0372184] Error: dynamic calls cannot depend on a condition
+    ╭─[ compiler-test:22:9 ]
+    │
+ 22 │         Adder@(false)::sum(0u32, 0u32);
+    │ 
+    │ Help: If the call must run on every path, make it before the condition. Otherwise, use a separate entry point for the path that needs the call.
+────╯
+[ETYC0372117] Error: expected `field` or `identifier`, but type `bool` was found
+    ╭─[ compiler-test:22:16 ]
+    │
+ 22 │         Adder@(false)::sum(0u32, 0u32);
+    │ 
+    │ Help: Change the expression to produce `field` or `identifier`.
+────╯
