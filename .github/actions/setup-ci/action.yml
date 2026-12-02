@@ -88,27 +88,34 @@ runs:
       with:
         tool: cargo-nextest@0.9.152
 
+    # Use the snarkOS 5.0.0 release commit until crates.io has the CLI.
+    - name: Select snarkOS revision
+      if: inputs.snarkos == 'true'
+      id: snarkos-source
+      shell: bash
+      run: echo "revision=c26b499109f4c440b6fb8e6b6b879443bd2785e5" >> "$GITHUB_OUTPUT"
+
     - uses: actions/cache/restore@v6
       if: inputs.snarkos == 'true' && runner.environment == 'github-hosted'
       id: snarkos-cache
       with:
         path: ~/.cache/leo-ci-snarkos
-        key: snarkos-dev-network-${{ runner.os }}-${{ runner.arch }}-${{ runner.environment }}-rust-1.96.0-${{ hashFiles('.resources/snarkos-version') }}
+        key: snarkos-dev-network-${{ runner.os }}-${{ runner.arch }}-${{ runner.environment }}-rust-1.96.0-${{ hashFiles('.resources/snarkos-version') }}-${{ steps.snarkos-source.outputs.revision }}
 
     - name: Install snarkOS
       if: inputs.snarkos == 'true'
       shell: bash
       env:
         CACHE_HIT: ${{ steps.snarkos-cache.outputs.cache-hit }}
+        SNARKOS_REV: ${{ steps.snarkos-source.outputs.revision }}
         RUNNER_ENVIRONMENT: ${{ runner.environment }}
       run: |
         version="$(tr -d '[:space:]' < .resources/snarkos-version)"
         root="$HOME/.cache/leo-ci-snarkos"
         # A box keeps one install for each version and doesn't use the Actions cache.
-        if [ "$RUNNER_ENVIRONMENT" = self-hosted ]; then root="$root/$version"; CACHE_HIT=true; fi
+        if [ "$RUNNER_ENVIRONMENT" = self-hosted ]; then root="$root/$version-$SNARKOS_REV"; CACHE_HIT=true; fi
         if [ "$CACHE_HIT" != true ] || [ ! -x "$root/bin/snarkos" ]; then
-          # Use the release tag until crates.io has the snarkOS CLI.
-          cargo install snarkos --locked --git https://github.com/aleo-labs-protocol/snarkOS --tag "v$version" --features dev-network --root "$root" --force
+          cargo install snarkos --locked --git https://github.com/aleo-labs-protocol/snarkOS --rev "$SNARKOS_REV" --features dev-network --root "$root" --force
         fi
         "$root/bin/snarkos" --version
         echo "$root/bin" >> "$GITHUB_PATH"

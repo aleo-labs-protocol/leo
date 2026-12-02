@@ -349,7 +349,7 @@ jobs:
 
       - name: Create Release
         if: needs.prepare.outputs.previous-tag != ''
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: ${{ needs.prepare.outputs.tag }}
           name: "${{ needs.prepare.outputs.crate-name }} v${{ needs.prepare.outputs.version }}"
@@ -364,7 +364,7 @@ jobs:
 
       - name: Create First Release
         if: needs.prepare.outputs.previous-tag == ''
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: ${{ needs.prepare.outputs.tag }}
           name: "${{ needs.prepare.outputs.crate-name }} v${{ needs.prepare.outputs.version }}"
