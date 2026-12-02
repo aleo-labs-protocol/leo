@@ -143,7 +143,7 @@ impl LeoDevnet {
 
         // If the devnet heights are provided, ensure the `dev-network` feature is enabled, and validate the heights.
         if let Some(ref heights) = self.consensus_heights {
-            if !self.snarkos_features.contains(&"dev-network".to_string()) {
+            if !self.snarkos_features.iter().any(|feature| feature == "dev-network") {
                 bail!("The `dev-network` feature must be enabled on snarkOS to use `--consensus-heights`.");
             }
             validate_consensus_heights(heights.as_slice())?;

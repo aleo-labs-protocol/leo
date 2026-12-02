@@ -17,17 +17,14 @@ jobs:
         with:
           submodules: true
 
-      - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
+      - uses: ./.github/actions/setup-ci
         with:
-          components: rustfmt
-
-      - name: Set up rust-cache
-        uses: Swatinem/rust-cache@v2
+          cache-key: codecov
+          snarkos: 'true'
 
       - name: Test
         # Run tests in sequence to keep coverage collection within the stack limit.
-        run: cargo +stable test --all --locked --profile ci --features only_testnet,leo-test-framework/no_parallel
+        run: cargo test --all --locked --profile ci --features only_testnet,leo-test-framework/no_parallel
         env:
           CARGO_INCREMENTAL: "0"
 

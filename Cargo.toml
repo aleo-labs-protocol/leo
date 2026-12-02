@@ -27,7 +27,7 @@ axum               = "0.8"
 axum-extra         = { version = "0.12", features = [ "erased-json", "typed-header" ] }
 backtrace          = "0.3"
 base62             = "2.2"
-cc                 = "1.11"
+cc                 = "1.12"
 chrono             = "0.4"
 clap               = { version = "4.6", features = [ "derive", "env", "color", "unstable-styles" ] }
 color-backtrace    = "0.7"
@@ -97,7 +97,7 @@ walkdir            = "2.5"
 wasm-bindgen       = "0.2"
 which              = "8.0"
 winapi             = "0.3"
-windows-sys        = { version = "0.61", features = [ "Win32_Foundation", "Win32_System_Threading", "Win32_System_JobObjects" ] }
+windows-sys        = { version = "0.101", features = [ "Win32_Foundation", "Win32_Security", "Win32_System_Console", "Win32_System_JobObjects", "Win32_System_Threading" ] }
 xxhash-rust       = { version = "0.8", features = [ "xxh3" ] }
 
 [profile.release]

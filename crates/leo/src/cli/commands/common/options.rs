@@ -213,29 +213,8 @@ pub fn get_consensus_version(
 ) -> Result<ConsensusVersion> {
     // Get the consensus version.
     let result = match consensus_version {
-        Some(1) => Ok(ConsensusVersion::V1),
-        Some(2) => Ok(ConsensusVersion::V2),
-        Some(3) => Ok(ConsensusVersion::V3),
-        Some(4) => Ok(ConsensusVersion::V4),
-        Some(5) => Ok(ConsensusVersion::V5),
-        Some(6) => Ok(ConsensusVersion::V6),
-        Some(7) => Ok(ConsensusVersion::V7),
-        Some(8) => Ok(ConsensusVersion::V8),
-        Some(9) => Ok(ConsensusVersion::V9),
-        Some(10) => Ok(ConsensusVersion::V10),
-        Some(11) => Ok(ConsensusVersion::V11),
-        Some(12) => Ok(ConsensusVersion::V12),
-        Some(13) => Ok(ConsensusVersion::V13),
-        Some(14) => Ok(ConsensusVersion::V14),
-        Some(15) => Ok(ConsensusVersion::V15),
-        Some(16) => Ok(ConsensusVersion::V16),
-        Some(17) => Ok(ConsensusVersion::V17),
-        Some(18) => Ok(ConsensusVersion::V18),
-        Some(19) => Ok(ConsensusVersion::V19),
-        Some(20) => Ok(ConsensusVersion::V20),
-        Some(21) => Ok(ConsensusVersion::V21),
-        Some(22) => Ok(ConsensusVersion::V22),
-        Some(23) => Ok(ConsensusVersion::V23),
+        Some(version) => number_to_consensus_version(usize::from(*version))
+            .map_err(|_| crate::errors::custom(format!("Invalid consensus version: {version}")).into()),
         // If none is provided, then attempt to query the current block height and use it to determine the version.
         None => {
             println!("Attempting to determine the consensus version from the latest block height at {endpoint}...");
@@ -249,7 +228,6 @@ pub fn get_consensus_version(
                         .into()
                 })
         }
-        Some(version) => Err(crate::errors::custom(format!("Invalid consensus version: {version}")).into()),
     };
 
     // Check `{endpoint}/{network}/consensus_version` endpoint for the consensus version.
