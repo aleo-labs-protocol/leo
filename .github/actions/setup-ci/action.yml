@@ -88,11 +88,11 @@ runs:
       with:
         tool: cargo-nextest@0.9.152
 
-    # Pin the release candidate until snarkOS 5.0.0 is published.
+    # Use the snarkOS 5.0.0 release commit until the crate is available.
     - name: Select snarkOS revision
       if: inputs.snarkos == 'true'
       shell: bash
-      run: echo "SNARKOS_REV=73fd16438642630b572b42360e90e28791b5b59f" >> "$GITHUB_ENV"
+      run: echo "SNARKOS_REV=c26b499109f4c440b6fb8e6b6b879443bd2785e5" >> "$GITHUB_ENV"
 
     - uses: actions/cache/restore@v6
       if: inputs.snarkos == 'true' && runner.environment == 'github-hosted'
@@ -113,7 +113,7 @@ runs:
         # A box keeps one install for each version and doesn't use the Actions cache.
         if [ "$RUNNER_ENVIRONMENT" = self-hosted ]; then root="$root/$version-$SNARKOS_REV"; CACHE_HIT=true; fi
         if [ "$CACHE_HIT" != true ] || [ ! -x "$root/bin/snarkos" ]; then
-          cargo install snarkos --locked --git https://github.com/ProvableHQ/snarkOS --rev "$SNARKOS_REV" --features dev-network --root "$root" --force
+          cargo install snarkos --locked --git https://github.com/aleo-labs-protocol/snarkOS --rev "$SNARKOS_REV" --features dev-network --root "$root" --force
         fi
         "$root/bin/snarkos" --version
         echo "$root/bin" >> "$GITHUB_PATH"

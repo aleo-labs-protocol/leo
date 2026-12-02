@@ -77,12 +77,11 @@ serial_test        = "4.0"
 sha2               = "0.11"
 signal-hook        = { version = "0.4", features = [ "iterator" ] }
 similar            = "3.2"
-# The upstream 5.0 release branch still declares version 4.13.1.
 # Enable custom consensus heights and proof targets for the local devnode.
-snarkvm            = { git = "https://github.com/ProvableHQ/snarkVM", rev = "4606f61d835394589b7bdf5c73b0886320db9dc5", features = [ "dev-network", "dev_skip_checks" ] }
+snarkvm            = { version = "5.0.0", features = [ "dev-network", "dev_skip_checks" ] }
 # Wasm builds use smaller snarkVM subsets to avoid native-only ledger and package code.
-snarkvm-console = { git = "https://github.com/ProvableHQ/snarkVM", rev = "4606f61d835394589b7bdf5c73b0886320db9dc5", default-features = false, features = [ "account", "program", "types", "dev_skip_checks", "dev-network", "wasm" ] }
-snarkvm-synthesizer-program = { git = "https://github.com/ProvableHQ/snarkVM", rev = "4606f61d835394589b7bdf5c73b0886320db9dc5" }
+snarkvm-console = { version = "5.0.0", default-features = false, features = [ "account", "program", "types", "dev_skip_checks", "dev-network", "wasm" ] }
+snarkvm-synthesizer-program = { version = "5.0.0" }
 sys-info           = "0.9"
 tempfile           = "3.27"
 thiserror          = "2.0"

@@ -18,7 +18,7 @@ leo devnet --snarkos <SNARKOS>
 
 where `<SNARKOS>` should be the path to an installed binary of snarkOS.
 
-If snarkOS is not installed, pass `--install`. This option installs the binary at the specified path.
+For snarkOS 5.0.0, follow the installation steps in the [local devnet guide](../guides/devnet.md#setup).
 
 <!-- markdown-link-check-disable -->
 

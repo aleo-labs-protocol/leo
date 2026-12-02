@@ -15,18 +15,16 @@ A local devnet can be a heavyweight but reliable way to test your application on
 
 ## Setup
 
-The Leo CLI provides a helpful command to help startup a local devnet:
+Install snarkOS 5.0.0 with the `dev-network` feature for your local devnet.
+
+```bash
+cargo install snarkos --locked --git https://github.com/aleo-labs-protocol/snarkOS --tag v5.0.0 --features dev-network
+```
+
+Start the devnet with the installed binary. Replace `<SNARKOS>` with the path to that binary.
 
 ```bash
 leo devnet --snarkos <SNARKOS> --snarkos-features dev-network
-```
-
-The `<SNARKOS>` is the path to an installed binary of [**snarkOS**](https://github.com/ProvableHQ/snarkOS), the decentralized operating system that forms the backbone of the Aleo network.
-
-If snarkOS is not installed, pass `--install`. The CLI downloads, compiles, and stores the binary at the `<SNARKOS>` path.
-
-```bash
-leo devnet --snarkos <SNARKOS> --snarkos-features dev-network --install
 ```
 
 :::info
