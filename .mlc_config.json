@@ -2,6 +2,12 @@
   "retryOn429": true,
   "retryCount": 3,
   "fallbackRetryDelay": "30s",
+  "replacementPatterns": [
+    {
+      "pattern": "^https://youtu\\.be/([A-Za-z0-9_-]{11})$",
+      "replacement": "https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=$1"
+    }
+  ],
   "ignorePatterns": [
     { "pattern": "^https://api\\.explorer\\.provable\\.com" },
     { "pattern": "^https://faucet\\.aleo\\.org" },

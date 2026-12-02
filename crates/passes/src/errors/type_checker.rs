@@ -1039,8 +1039,9 @@ pub(crate) fn dynamic_call_input_type_count_mismatch(
 }
 
 pub(crate) fn dynamic_call_in_conditional(span: Span) -> Formatted {
-    Formatted::error(CODE_PREFIX, CODE_MASK + 184, "dynamic calls cannot be used inside a conditional branch", span)
-        .with_help("Move the dynamic call outside the surrounding `if`/`else` block.")
+    Formatted::error(CODE_PREFIX, CODE_MASK + 184, "dynamic calls cannot depend on a condition", span).with_help(
+        "If the call must run on every path, make it before the condition. Otherwise, use a separate entry point for the path that needs the call.",
+    )
 }
 
 pub(crate) fn dynamic_call_constant_not_allowed(span: Span) -> Formatted {

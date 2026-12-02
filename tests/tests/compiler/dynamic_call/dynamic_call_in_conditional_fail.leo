@@ -1,4 +1,4 @@
-// FAIL: Interface@() dynamic calls cannot be used inside a conditional.
+// FAIL: Interface@() dynamic calls cannot depend on a condition.
 export interface Adder {
     fn sum(a: u32, b: u32) -> u32;
 }
@@ -13,6 +13,13 @@ program test.aleo : Adder {
             return Adder@(target)::sum(x, y);
         }
         return 0u32;
+    }
+
+    fn after_return(cond: bool) {
+        if cond {
+            return;
+        }
+        Adder@(false)::sum(0u32, 0u32);
     }
 
     @noupgrade
