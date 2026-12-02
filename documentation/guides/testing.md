@@ -48,7 +48,7 @@ The test file is a Leo program that imports the program in `main.leo`. The test 
 
 A test program can name a library or program in the package `dependencies`. Thus, tests can construct dependency types or call dependency functions directly. See [`dependencies` vs. `dev_dependencies`](./dependencies.md#dependencies-vs-dev_dependencies) for visibility rules.
 
-This tutorial will use an example program which can be found in the [example's repository](https://github.com/ProvableHQ/leo-examples/tree/main/example_with_test).
+This tutorial uses the [program in `example_with_test`](https://github.com/aleo-labs-protocol/leo-examples/tree/main/example_with_test).
 
 :::info
 You can add multiple `.leo` files to the test directory. Each test file name must match the program name in that file. For example, `test_example_program.leo` must contain the program name `test_example_program.aleo`.
