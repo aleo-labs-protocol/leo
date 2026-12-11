@@ -301,20 +301,32 @@ pub fn fetch_from_network(url: &str, network_retries: u32) -> Result<String, Bac
 }
 
 pub fn fetch_from_network_plain(url: &str, network_retries: u32) -> Result<String, Backtraced> {
-    // Retry only on transport-level failures (connection errors, timeouts, etc.).
+    // Retry only on transport-level failures (connection errors, timeouts, truncated bodies, etc.).
     // HTTP 3xx/4xx/5xx responses are not retried since they reflect persistent conditions.
     let agent = create_http_agent();
-    let mut response = retry_network_call(network_retries, || {
-        agent
+    let (status, body) = retry_network_call(network_retries, || {
+        let mut response = agent
             .get(url)
             .header("X-Leo-Version", env!("CARGO_PKG_VERSION"))
             .call()
-            .map_err(|e| crate::errors::failed_to_retrieve_from_endpoint(url, e))
+            .map_err(|e| crate::errors::failed_to_retrieve_from_endpoint(url, e))?;
+        let status = response.status();
+        let body = if status.is_success() {
+            Some(
+                response
+                    .body_mut()
+                    .read_to_string()
+                    .map_err(|e| crate::errors::failed_to_retrieve_from_endpoint(url, e))?,
+            )
+        } else {
+            None
+        };
+        Ok::<_, Backtraced>((status, body))
     })?;
-    match response.status().as_u16() {
-        200..=299 => Ok(response.body_mut().read_to_string().unwrap()),
-        301 => Err(crate::errors::endpoint_moved_error(url)),
-        _ => Err(crate::errors::network_error(url, response.status())),
+    match (status.as_u16(), body) {
+        (200..=299, Some(body)) => Ok(body),
+        (301, _) => Err(crate::errors::endpoint_moved_error(url)),
+        _ => Err(crate::errors::network_error(url, status)),
     }
 }
 
@@ -407,5 +419,37 @@ mod package_tests {
         assert!(Package::initialize("in", &dir, false).is_err());
 
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    // Serves each response to one connection and then closes it.
+    fn serve_responses(responses: &'static [&'static str]) -> String {
+        use std::io::{Read, Write};
+
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        std::thread::spawn(move || {
+            for response in responses {
+                let (mut stream, _) = listener.accept().unwrap();
+                let _ = stream.read(&mut [0u8; 4096]);
+                stream.write_all(response.as_bytes()).unwrap();
+            }
+        });
+        format!("http://{address}")
+    }
+
+    const TRUNCATED_RESPONSE: &str = "HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\npartial";
+
+    #[test]
+    fn fetch_from_network_reports_truncated_response_body() {
+        let url = serve_responses(&[TRUNCATED_RESPONSE]);
+
+        assert!(super::fetch_from_network_plain(&url, 0).is_err());
+    }
+
+    #[test]
+    fn fetch_from_network_retries_truncated_response_body() {
+        let url = serve_responses(&[TRUNCATED_RESPONSE, "HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n42"]);
+
+        assert_eq!(super::fetch_from_network_plain(&url, 1).unwrap(), "42");
     }
 }
