@@ -554,7 +554,7 @@ impl AstReconstructor for ConstPropagationVisitor<'_> {
         conditional.then = self.reconstruct_block(conditional.then).0;
         if let Some(otherwise) = conditional.otherwise {
             let otherwise = self.reconstruct_statement(*otherwise).0;
-            // An `else if false { .. }` folds to `Statement::dummy()`, an empty block whose `NodeID` is 0.
+            // An `else if false { .. }` folds to `Statement::dummy()`, which is an empty block whose `NodeID` is 0.
             // Inside a block's statement list such a statement is removed, but as an `otherwise` it would
             // stay in the tree, and two of them under different parents collide on scope 0 when path
             // resolution re-runs. Drop the branch instead: it does nothing.
