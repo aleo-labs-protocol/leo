@@ -1,0 +1,38 @@
+program test.aleo;
+
+function a:
+    input r0 as u8.private;
+    is.eq r0 1u8 into r1;
+    ternary r1 2u8 r0 into r2;
+    output r2 as u8.private;
+
+function b:
+    input r0 as u8.private;
+    is.eq r0 1u8 into r1;
+    ternary r1 2u8 r0 into r2;
+    output r2 as u8.private;
+
+function nested:
+    input r0 as u8.private;
+    is.eq r0 1u8 into r1;
+    ternary r1 2u8 r0 into r2;
+    is.eq r2 4u8 into r3;
+    ternary r3 6u8 r2 into r4;
+    output r4 as u8.private;
+
+constructor:
+    assert.eq edition 0u16;
+status: success
+output: 2u8
+status: success
+output: 5u8
+status: success
+output: 2u8
+status: success
+output: 5u8
+status: success
+output: 2u8
+status: success
+output: 6u8
+status: success
+output: 5u8
