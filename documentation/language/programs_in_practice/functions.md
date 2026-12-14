@@ -130,6 +130,7 @@ Some helpers cannot exist as standalone AVM functions and **must** be inlined re
 - a `final fn`,
 - a helper reached from an on-chain context (a `constructor` or finalize block),
 - a helper with more than 16 arguments,
+- a helper with no arguments, or only arguments with empty types — an AVM closure needs at least one input,
 - a helper whose argument or return type names an `Optional` type,
 - helpers transitively reachable from another helper that itself must be inlined.
 

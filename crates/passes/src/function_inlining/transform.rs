@@ -299,12 +299,15 @@ impl AstReconstructor for TransformVisitor<'_> {
                     self.always_inline.contains(function_location),
                     "this function has been called from another function",
                 ) ||
+                // A snarkVM closure needs at least one input. A function with no arguments, or
+                // with only empty-typed ones, would become a closure with no inputs, so it must be inlined.
+                mandatory_cond(callee.input.is_empty(), "this function has no arguments") ||
+                mandatory_cond(
+                    callee.input.iter().all(|arg| arg.type_.kind().is_empty()),
+                    "this function has only empty arguments",
+                ) ||
                 // Called only once
-                optional_cond(*call_count_ref == 1) ||
-                // Has no arguments
-                optional_cond(callee.input.is_empty()) ||
-                // Has only empty arguments
-                optional_cond(callee.input.iter().all(|arg| arg.type_.kind().is_empty()))
+                optional_cond(*call_count_ref == 1)
                 }
                 Variant::EntryPoint | Variant::Finalize | Variant::View => false,
             };
