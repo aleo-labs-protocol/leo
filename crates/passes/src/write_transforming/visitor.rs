@@ -23,16 +23,20 @@ use leo_ast::{
     DefinitionPlace,
     DefinitionStatement,
     Expression,
+    Function,
     Identifier,
     IntegerType,
+    Library,
     Literal,
     MemberAccess,
+    Module,
     Node as _,
     Path,
     Program,
+    ProgramScope,
     Statement,
-    Stub,
     TypeKind,
+    UnitVisitor,
 };
 use leo_span::Symbol;
 
@@ -72,7 +76,7 @@ impl<'a> WriteTransformingVisitor<'a> {
 
         // We need to do an initial pass through the AST to identify all arrays and composites that are written to.
         let mut wtf = WriteTransformingFiller(visitor);
-        wtf.fill(program);
+        wtf.visit_program(program);
         wtf.0
     }
 
@@ -292,27 +296,36 @@ impl AstVisitor for WriteTransformingFiller<'_> {
     }
 }
 
-impl WriteTransformingFiller<'_> {
-    fn fill(&mut self, program: &Program) {
-        for stub in program.stubs.iter() {
-            if let (_, Stub::FromLeo { program, .. }) = stub {
-                self.fill(program);
-            }
-        }
-        for (_, module) in program.modules.iter() {
-            self.0.program = module.unit_name;
-            for (_, function) in module.functions.iter() {
-                self.visit_block(&function.block);
-            }
-        }
-        for (_, scope) in program.program_scopes.iter() {
-            for (_, function) in scope.functions.iter() {
-                self.0.program = scope.program_id.as_symbol();
-                self.visit_block(&function.block);
-            }
-        }
+impl UnitVisitor for WriteTransformingFiller<'_> {
+    fn visit_program(&mut self, input: &Program) {
+        input.stubs.values().for_each(|stub| self.visit_stub(stub));
+        input.modules.values().for_each(|module| self.visit_module(module));
+        input.program_scopes.values().for_each(|scope| self.visit_program_scope(scope));
     }
 
+    fn visit_library(&mut self, input: &Library) {
+        self.0.program = input.name;
+        input.functions.iter().for_each(|(_, function)| self.visit_function(function));
+        input.modules.values().for_each(|module| self.visit_module(module));
+        input.stubs.values().for_each(|stub| self.visit_stub(stub));
+    }
+
+    fn visit_module(&mut self, input: &Module) {
+        self.0.program = input.unit_name;
+        input.functions.iter().for_each(|(_, function)| self.visit_function(function));
+    }
+
+    fn visit_program_scope(&mut self, input: &ProgramScope) {
+        self.0.program = input.program_id.as_symbol();
+        input.functions.iter().for_each(|(_, function)| self.visit_function(function));
+    }
+
+    fn visit_function(&mut self, input: &Function) {
+        self.visit_block(&input.block);
+    }
+}
+
+impl WriteTransformingFiller<'_> {
     /// Find assignments to arrays and composites and populate `array_members` and `composite_members` with new
     /// variables names.
     fn access_recurse(&mut self, place: &Expression) -> Identifier {
