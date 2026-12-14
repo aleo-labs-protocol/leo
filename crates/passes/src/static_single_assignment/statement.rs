@@ -37,6 +37,7 @@ use leo_ast::{
     Statement,
     StatementConsumer,
     TernaryExpression,
+    TypeKind,
 };
 use leo_span::Symbol;
 
@@ -261,13 +262,19 @@ impl StatementConsumer for SsaFormingVisitor<'_> {
                     identifiers
                 };
 
-                // We don't need to update the type table, as the new identifiers have
-                // the same IDs as the old ones.
+                let (value, mut rhs_statements) = self.consume_expression(definition.value);
+
+                // Record each identifier's type, since phi functions look up their operands' types by ID.
+                if let Some(type_) = self.state.type_table.get(&value.id())
+                    && let TypeKind::Tuple(tuple_type) = self.state.types.resolve(type_)
+                {
+                    for (identifier, element_type) in new_identifiers.iter().zip(tuple_type.elements()) {
+                        self.state.type_table.insert(identifier.id(), self.state.types.intern(element_type));
+                    }
+                }
 
                 // Construct the lhs of the assignment.
                 let place = DefinitionPlace::Multiple(new_identifiers);
-
-                let (value, mut rhs_statements) = self.consume_expression(definition.value);
 
                 // Create the definition.
                 let def_stmt = DefinitionStatement { place, type_: None, value, ..definition }.into();
