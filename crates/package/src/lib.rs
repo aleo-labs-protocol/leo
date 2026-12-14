@@ -268,7 +268,11 @@ fn is_aleo_keyword(name: &str) -> bool {
 /// instead of `Err(StatusCode)`. This preserves response bodies which often
 /// contain useful error details from the server.
 pub fn create_http_agent() -> ureq::Agent {
-    ureq::Agent::config_builder().max_redirects(0).http_status_as_error(false).build().new_agent()
+    http_agent_config().build().new_agent()
+}
+
+fn http_agent_config() -> ureq::config::ConfigBuilder<ureq::typestate::AgentScope> {
+    ureq::Agent::config_builder().max_redirects(0).http_status_as_error(false)
 }
 
 /// Retries a fallible network operation with exponential backoff.
@@ -301,21 +305,30 @@ pub fn fetch_from_network(url: &str, network_retries: u32) -> Result<String, Bac
 }
 
 pub fn fetch_from_network_plain(url: &str, network_retries: u32) -> Result<String, Backtraced> {
-    // Retry only on transport-level failures (connection errors, timeouts, etc.).
-    // HTTP 3xx/4xx/5xx responses are not retried since they reflect persistent conditions.
-    let agent = create_http_agent();
-    let mut response = retry_network_call(network_retries, || {
-        agent
-            .get(url)
-            .header("X-Leo-Version", env!("CARGO_PKG_VERSION"))
-            .call()
-            .map_err(|e| crate::errors::failed_to_retrieve_from_endpoint(url, e))
-    })?;
-    match response.status().as_u16() {
-        200..=299 => Ok(response.body_mut().read_to_string().unwrap()),
-        301 => Err(crate::errors::endpoint_moved_error(url)),
-        _ => Err(crate::errors::network_error(url, response.status())),
-    }
+    fetch_with_agent(&create_http_agent(), url, network_retries)
+}
+
+fn fetch_with_agent(agent: &ureq::Agent, url: &str, network_retries: u32) -> Result<String, Backtraced> {
+    retry_network_call(network_retries, || {
+        let mut response = agent.get(url).header("X-Leo-Version", env!("CARGO_PKG_VERSION")).call()?;
+        let status = response.status();
+
+        // An HTTP status error or body size limit ends the request without a retry.
+        let result = match status.as_u16() {
+            200..=299 => match response.body_mut().read_to_string() {
+                Ok(body) => Ok(body),
+                Err(error @ ureq::Error::BodyExceedsLimit(_)) => {
+                    Err(crate::errors::failed_to_retrieve_from_endpoint(url, error))
+                }
+                Err(error) => return Err(error),
+            },
+            301 => Err(crate::errors::endpoint_moved_error(url)),
+            _ => Err(crate::errors::network_error(url, status)),
+        };
+
+        Ok(result)
+    })
+    .map_err(|error| crate::errors::failed_to_retrieve_from_endpoint(url, error))?
 }
 
 /// Fetch the given program from the network and return the program as a string.
@@ -407,5 +420,70 @@ mod package_tests {
         assert!(Package::initialize("in", &dir, false).is_err());
 
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    fn test_agent() -> ureq::Agent {
+        super::http_agent_config()
+            .proxy(None)
+            .timeout_global(Some(std::time::Duration::from_secs(10)))
+            .build()
+            .new_agent()
+    }
+
+    // Serves each response to one connection and then closes it.
+    fn serve_responses(responses: Vec<String>) -> (String, std::thread::JoinHandle<()>) {
+        use std::io::{BufRead, BufReader, Write};
+
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = std::thread::spawn(move || {
+            for response in responses {
+                let (mut stream, _) = listener.accept().unwrap();
+                let mut request = BufReader::new(&stream);
+                let mut line = String::new();
+                loop {
+                    assert_ne!(request.read_line(&mut line).unwrap(), 0, "request ended before its headers");
+                    if line == "\r\n" {
+                        break;
+                    }
+                    line.clear();
+                }
+                stream.write_all(response.as_bytes()).unwrap();
+            }
+        });
+        (format!("http://{address}"), server)
+    }
+
+    const TRUNCATED_RESPONSE: &str = "HTTP/1.1 200 OK\r\nContent-Length: 100\r\nConnection: close\r\n\r\npartial";
+    const COMPLETE_RESPONSE: &str = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n42";
+
+    #[test]
+    fn fetch_from_network_reports_truncated_response_body() {
+        let (url, server) = serve_responses(vec![TRUNCATED_RESPONSE.into()]);
+
+        let error = super::fetch_with_agent(&test_agent(), &url, 0).unwrap_err();
+        assert!(error.to_string().contains("Peer disconnected"), "{error}");
+        server.join().unwrap();
+    }
+
+    #[test]
+    fn fetch_from_network_retries_truncated_response_body() {
+        let (url, server) = serve_responses(vec![TRUNCATED_RESPONSE.into(), COMPLETE_RESPONSE.into()]);
+
+        assert_eq!(super::fetch_with_agent(&test_agent(), &url, 1).unwrap(), "42");
+        server.join().unwrap();
+    }
+
+    #[test]
+    fn fetch_from_network_does_not_retry_over_body_limit() {
+        let body_limit = 10 * 1024 * 1024;
+        let body = "x".repeat(body_limit + 1);
+        let response = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
+        let (url, server) = serve_responses(vec![response]);
+
+        let error = super::fetch_with_agent(&test_agent(), &url, 1).unwrap_err();
+        let expected = ureq::Error::BodyExceedsLimit(body_limit as u64).to_string();
+        assert!(error.to_string().contains(&expected), "{error}");
+        server.join().unwrap();
     }
 }
