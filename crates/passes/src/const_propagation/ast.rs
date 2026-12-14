@@ -552,9 +552,13 @@ impl AstReconstructor for ConstPropagationVisitor<'_> {
 
         conditional.condition = self.reconstruct_expression(conditional.condition, &()).0;
         conditional.then = self.reconstruct_block(conditional.then).0;
-        if let Some(mut otherwise) = conditional.otherwise {
-            *otherwise = self.reconstruct_statement(*otherwise).0;
-            conditional.otherwise = Some(otherwise);
+        if let Some(otherwise) = conditional.otherwise {
+            let otherwise = self.reconstruct_statement(*otherwise).0;
+            // An `else if false { .. }` folds to `Statement::dummy()`, which is an empty block whose `NodeID` is 0.
+            // Inside a block's statement list such a statement is removed, but as an `otherwise` it would
+            // stay in the tree, and two of them under different parents collide on scope 0 when path
+            // resolution re-runs. Drop the branch instead: it does nothing.
+            conditional.otherwise = if otherwise.is_removable() { None } else { Some(Box::new(otherwise)) };
         }
 
         (Statement::Conditional(conditional), None)
