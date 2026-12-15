@@ -1,0 +1,42 @@
+program test.aleo;
+
+function minimums:
+    input r0 as i8.private;
+    add -128i8 r0 into r1;
+    output r1 as i8.private;
+    output -32768i16 as i16.private;
+    output -2147483648i32 as i32.private;
+    output -9223372036854775808i64 as i64.private;
+    output -170141183460469231731687303715884105728i128 as i128.private;
+
+function positions:
+    input r0 as i8.private;
+    add r0 -128i8 into r1;
+    cast -128i8 into r2 as i8;
+    cast -128i8 into r3 as i8;
+    output -128i8 as i8.private;
+    output r2 as i8.private;
+    output r1 as i8.private;
+    output r3 as i8.private;
+
+function inferred_from_operand:
+    input r0 as i8.private;
+    add r0 -3i8 into r1;
+    is.eq r0 -3i8 into r2;
+    is.neq r0 -3i8 into r3;
+    output r2 as boolean.private;
+    output r3 as boolean.private;
+    output r1 as i8.private;
+
+constructor:
+    assert.eq edition 0u16;
+status: success
+output: (-128i8, -32768i16, -2147483648i32, -9223372036854775808i64, -170141183460469231731687303715884105728i128)
+status: success
+output: (-123i8, -32768i16, -2147483648i32, -9223372036854775808i64, -170141183460469231731687303715884105728i128)
+status: success
+output: (-128i8, -128i8, -128i8, -128i8)
+status: success
+output: (true, false, -6i8)
+status: success
+output: (false, true, 1i8)

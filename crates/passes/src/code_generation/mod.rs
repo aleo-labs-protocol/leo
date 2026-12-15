@@ -120,7 +120,13 @@ impl Pass for CodeGenerating {
             internal_record_inputs: Default::default(),
         };
 
-        Ok(visitor.visit_package())
+        let generated = visitor.visit_package();
+
+        // Code generation reports some errors, such as exceeding snarkVM's write limit, to the handler and keeps
+        // going. Fail here, so that bytecode snarkVM would reject is never returned.
+        state.handler.last_err()?;
+
+        Ok(generated)
     }
 }
 
