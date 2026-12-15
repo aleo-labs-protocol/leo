@@ -255,21 +255,20 @@ impl AstReconstructor for TransformVisitor<'_> {
 
         let call_count_ref = self.state.call_count.get_mut(function_location).expect("Guaranteed by type checking");
 
-        let has_no_inline_annotation = callee.annotations.iter().any(|a| a.identifier.name == sym::no_inline);
+        let no_inline = callee.annotations.iter().find(|a| a.identifier.name == sym::no_inline);
 
         // Mandatory inlining conditions
         let mandatory_cond = |cond: bool, msg: &str| -> bool {
-            if cond && has_no_inline_annotation {
-                self.state.handler.emit_warning(crate::errors::type_checker::no_inline_ignored(
-                    callee.identifier.name,
-                    msg,
-                    callee.annotations.iter().find(|a| a.identifier.name == sym::no_inline).unwrap().span,
-                ));
+            if cond && let Some(annotation) = no_inline {
+                self.state.handler.emit_warning_once(
+                    annotation.span,
+                    crate::errors::type_checker::no_inline_ignored(callee.identifier.name, msg, annotation.span),
+                );
             }
             cond
         };
 
-        let optional_cond = |cond: bool| -> bool { !has_no_inline_annotation && cond };
+        let optional_cond = |cond: bool| -> bool { no_inline.is_none() && cond };
 
         // Submodule functions are always inlined: Aleo resources are flat identifiers, so there
         // is no bytecode representation for `path::nested::fn`. This applies identically to
@@ -299,12 +298,15 @@ impl AstReconstructor for TransformVisitor<'_> {
                     self.always_inline.contains(function_location),
                     "this function has been called from another function",
                 ) ||
+                // A snarkVM closure needs at least one input. A function with no arguments, or
+                // with only empty-typed ones, would become a closure with no inputs, so it must be inlined.
+                mandatory_cond(callee.input.is_empty(), "this function has no arguments") ||
+                mandatory_cond(
+                    callee.input.iter().all(|arg| arg.type_.kind().is_empty()),
+                    "this function has only empty arguments",
+                ) ||
                 // Called only once
-                optional_cond(*call_count_ref == 1) ||
-                // Has no arguments
-                optional_cond(callee.input.is_empty()) ||
-                // Has only empty arguments
-                optional_cond(callee.input.iter().all(|arg| arg.type_.kind().is_empty()))
+                optional_cond(*call_count_ref == 1)
                 }
                 Variant::EntryPoint | Variant::Finalize | Variant::View => false,
             };
