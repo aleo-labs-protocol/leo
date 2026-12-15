@@ -13,7 +13,7 @@ fn only_empty_args(empty: [u8; 0]) -> u8 {
 program test.aleo {
     fn main(x: u8) -> u8 {
         let empty: [u8; 0] = [];
-        return no_args() + only_empty_args(empty) + x;
+        return no_args() + no_args() + only_empty_args(empty) + only_empty_args(empty) + x;
     }
 
     @noupgrade

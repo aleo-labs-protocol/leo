@@ -16,7 +16,7 @@ program test.aleo;
 
 function main:
     input r0 as u8.private;
-    add 7u8 r0 into r1;
+    add 14u8 r0 into r1;
     output r1 as u8.private;
 
 constructor:

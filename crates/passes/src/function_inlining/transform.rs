@@ -255,21 +255,20 @@ impl AstReconstructor for TransformVisitor<'_> {
 
         let call_count_ref = self.state.call_count.get_mut(function_location).expect("Guaranteed by type checking");
 
-        let has_no_inline_annotation = callee.annotations.iter().any(|a| a.identifier.name == sym::no_inline);
+        let no_inline = callee.annotations.iter().find(|a| a.identifier.name == sym::no_inline);
 
         // Mandatory inlining conditions
         let mandatory_cond = |cond: bool, msg: &str| -> bool {
-            if cond && has_no_inline_annotation {
-                self.state.handler.emit_warning(crate::errors::type_checker::no_inline_ignored(
-                    callee.identifier.name,
-                    msg,
-                    callee.annotations.iter().find(|a| a.identifier.name == sym::no_inline).unwrap().span,
-                ));
+            if cond && let Some(annotation) = no_inline {
+                self.state.handler.emit_warning_once(
+                    annotation.span,
+                    crate::errors::type_checker::no_inline_ignored(callee.identifier.name, msg, annotation.span),
+                );
             }
             cond
         };
 
-        let optional_cond = |cond: bool| -> bool { !has_no_inline_annotation && cond };
+        let optional_cond = |cond: bool| -> bool { no_inline.is_none() && cond };
 
         // Submodule functions are always inlined: Aleo resources are flat identifiers, so there
         // is no bytecode representation for `path::nested::fn`. This applies identically to
