@@ -1576,4 +1576,49 @@ mod tests {
             assert!(errors.is_empty(), "std produced diagnostics:\n{errors}");
         });
     }
+
+    /// Verifies that `compile` fails when code generation reports an error.
+    ///
+    /// The write limit is checked during code generation, which reports the error and keeps going.
+    /// `compile` must still return an error instead of bytecode that snarkVM would reject.
+    #[test]
+    fn compile_fails_when_code_generation_reports_an_error() {
+        create_session_if_not_set_then(|_| {
+            let emitter = BufferEmitter::new();
+            let handler = Handler::new(emitter.clone());
+            let node_builder = Rc::new(NodeBuilder::default());
+            let mut compiler = Compiler::new(
+                Some("writes33.aleo".into()),
+                false,
+                handler,
+                node_builder,
+                None,
+                IndexMap::new(),
+                NetworkName::TestnetV0,
+            );
+
+            // 33 `set` commands in one finalize, one more than snarkVM allows.
+            let source = concat!(
+                "program writes33.aleo {\n",
+                "    mapping m: u8 => u8;\n",
+                "    fn main(x: u8) -> Final {\n",
+                "        return final {\n",
+                "            for i: u8 in 0u8..33u8 {\n",
+                "                m.set(i, x);\n",
+                "            }\n",
+                "        };\n",
+                "    }\n",
+                "    @noupgrade\n",
+                "    constructor() {}\n",
+                "}\n",
+            );
+            let filename = FileName::Custom("main.leo".into());
+            let modules: Vec<(&str, FileName)> = Vec::new();
+            let result = compiler.compile(source, filename, &modules);
+
+            assert!(result.is_err(), "expected compile to fail when code generation reports an error");
+            let errors = emitter.extract_errs().to_string();
+            assert!(errors.contains("ECMP0376015"), "expected the write-limit error, but captured:\n{errors}");
+        });
+    }
 }
