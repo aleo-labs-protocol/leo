@@ -746,6 +746,7 @@ impl<'a> ConversionContext<'a> {
             && let leo_ast::Expression::Literal(leo_ast::Literal {
                 variant:
                     leo_ast::LiteralVariant::Integer(_, ref mut string)
+                    | leo_ast::LiteralVariant::Unsuffixed(ref mut string)
                     | leo_ast::LiteralVariant::Field(ref mut string)
                     | leo_ast::LiteralVariant::Group(ref mut string)
                     | leo_ast::LiteralVariant::Scalar(ref mut string),

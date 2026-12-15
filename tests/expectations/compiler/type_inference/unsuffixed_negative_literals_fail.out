@@ -1,0 +1,21 @@
+[ETYC0372008] Error: the value `-1` is not a valid `u8`
+   ╭─[ compiler-test:4:21 ]
+   │
+ 4 │         let a: u8 = -1;
+   │ 
+   │ Help: Use a literal that fits within the range of `u8`.
+───╯
+[ETYC0372008] Error: the value `-129` is not a valid `i8`
+   ╭─[ compiler-test:5:21 ]
+   │
+ 5 │         let b: i8 = -129;
+   │ 
+   │ Help: Use a literal that fits within the range of `i8`.
+───╯
+[ETYC0372008] Error: the value `-32769` is not a valid `i16`
+   ╭─[ compiler-test:6:22 ]
+   │
+ 6 │         let c: i16 = -32769;
+   │ 
+   │ Help: Use a literal that fits within the range of `i16`.
+───╯
