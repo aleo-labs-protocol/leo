@@ -1,6 +1,5 @@
 /*
 seed = 123456789
-min_height = 16
 
 [case]
 program = "setter_caller.aleo"

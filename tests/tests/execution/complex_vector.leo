@@ -1,6 +1,5 @@
 /*
 seed = 246801357
-min_height = 16
 
 [case]
 program = "vector_structs.aleo"

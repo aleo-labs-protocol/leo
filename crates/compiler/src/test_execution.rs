@@ -173,6 +173,12 @@ fn execution_runner(source: &str) -> String {
             config.seed = rest.parse::<u64>().unwrap();
         } else if let Some(rest) = line.strip_prefix("start_height = ") {
             config.start_height = Some(rest.parse::<u32>().unwrap())
+        } else if let Some((key, _)) = line.split_once(" = ")
+            && !key.is_empty()
+            && key.chars().all(|c| c.is_ascii_lowercase() || c == '_')
+        {
+            // A header key that is not read would leave the test running without it, so fail instead.
+            panic!("unknown key `{key}` in the execution test header");
         }
     }
 
