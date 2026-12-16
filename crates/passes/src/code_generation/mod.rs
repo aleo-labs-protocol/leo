@@ -66,7 +66,7 @@ impl GeneratedPrograms {
     }
 
     /// Returns mutable references to all statement lists across all functions/closures/finalizes/constructors.
-    pub fn for_each_statement_list(&mut self, mut f: impl FnMut(&mut Vec<AleoStmt>, usize)) {
+    pub fn for_each_statement_list(&mut self, mut f: impl FnMut(&mut Vec<AleoStmt>, usize, bool)) {
         for (_, program) in &mut self.imports {
             program.for_each_statement_list(&mut f);
         }
@@ -143,28 +143,29 @@ pub struct AleoProgram {
 impl AleoProgram {
     /// Calls `f` for each statement list in the program (closures, functions, finalizes, constructor).
     /// The second argument to `f` is the number of input registers for that function.
-    pub fn for_each_statement_list(&mut self, f: &mut impl FnMut(&mut Vec<AleoStmt>, usize)) {
+    /// The third is whether snarkVM requires the body to have at least one instruction besides outputs.
+    pub fn for_each_statement_list(&mut self, f: &mut impl FnMut(&mut Vec<AleoStmt>, usize, bool)) {
         for functional in &mut self.functions {
             match functional {
                 AleoFunctional::Closure(c) => {
-                    f(&mut c.statements, c.inputs.len());
+                    f(&mut c.statements, c.inputs.len(), true);
                 }
                 AleoFunctional::Function(fun) => {
-                    f(&mut fun.statements, fun.inputs.len());
+                    f(&mut fun.statements, fun.inputs.len(), false);
                     if let Some(fin) = &mut fun.finalize {
-                        f(&mut fin.statements, fin.inputs.len());
+                        f(&mut fin.statements, fin.inputs.len(), true);
                     }
                 }
                 AleoFunctional::Finalize(fin) => {
-                    f(&mut fin.statements, fin.inputs.len());
+                    f(&mut fin.statements, fin.inputs.len(), true);
                 }
                 AleoFunctional::View(v) => {
-                    f(&mut v.statements, v.inputs.len());
+                    f(&mut v.statements, v.inputs.len(), false);
                 }
             }
         }
         if let Some(constructor) = &mut self.constructor {
-            f(&mut constructor.statements, 0);
+            f(&mut constructor.statements, 0, true);
         }
     }
 }

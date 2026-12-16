@@ -1,0 +1,22 @@
+program test.aleo;
+
+closure keep:
+    input r0 as boolean;
+    assert.eq true true;
+    output r0 as boolean;
+
+function main:
+    input r0 as boolean.private;
+    call keep r0 into r1;
+    output r1 as boolean.private;
+
+function entry:
+    input r0 as boolean.private;
+    output r0 as boolean.private;
+
+view look:
+    input r0 as boolean.public;
+    output r0 as boolean.public;
+
+constructor:
+    assert.eq true true;
