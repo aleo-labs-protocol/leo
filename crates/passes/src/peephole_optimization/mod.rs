@@ -107,6 +107,9 @@ fn is_literal(expr: &AleoExpr) -> bool {
             | AleoExpr::ArrayAccess(_, _)
             | AleoExpr::MemberAccess(_, _)
             | AleoExpr::RawName(_)
+            | AleoExpr::Checksum(_)
+            | AleoExpr::Generator
+            | AleoExpr::GeneratorPowers
     )
 }
 
@@ -383,6 +386,10 @@ fn fold_identity_operations(stmts: &mut Vec<AleoStmt>) {
         if let Some((dst, value)) = try_identity(stmt) {
             // Resolve the alias target transitively — clone only here.
             let resolved = resolve_alias(value, &aliases);
+            // An aggregate cast may need this register even when the operation is an identity.
+            if resolved.is_generator_operand() {
+                continue;
+            }
             aliases.insert(dst.clone(), resolved);
             to_remove.push(i);
         }

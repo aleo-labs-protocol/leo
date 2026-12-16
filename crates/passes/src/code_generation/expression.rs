@@ -77,7 +77,7 @@ impl CodeGeneratingVisitor<'_> {
         let some_expr = |(expr, stmts): (AleoExpr, Vec<AleoStmt>)| (Some(expr), stmts);
 
         match input {
-            Expression::ArrayAccess(expr) => (Some(self.visit_array_access(expr)), vec![]),
+            Expression::ArrayAccess(expr) => some_expr(self.visit_array_access(expr)),
             Expression::MemberAccess(expr) => {
                 let (expr, stmts) = self.visit_member_access(expr);
                 (Some(expr), stmts)
@@ -284,15 +284,26 @@ impl CodeGeneratingVisitor<'_> {
         (AleoExpr::Reg(dest_reg), instructions)
     }
 
+    fn aggregate_operand(&mut self, operand: AleoExpr, instructions: &mut Vec<AleoStmt>) -> AleoExpr {
+        // Outside finalize, snarkVM rejects generator operands in aggregate casts.
+        if operand.is_generator_operand() && !self.variant.unwrap().is_finalize() {
+            let dest = self.next_register();
+            instructions.push(AleoStmt::Cast(operand, dest.clone(), AleoType::Group));
+            AleoExpr::Reg(dest)
+        } else {
+            operand
+        }
+    }
+
     fn visit_array(&mut self, input: &ArrayExpression) -> (AleoExpr, Vec<AleoStmt>) {
         let mut instructions = vec![];
         let operands = input
             .elements
             .iter()
-            .map(|expr| self.visit_expression(expr))
-            .filter_map(|(operand, operand_instructions)| {
+            .filter_map(|expr| {
+                let (operand, operand_instructions) = self.visit_expression(expr);
                 instructions.extend(operand_instructions);
-                operand
+                Some(self.aggregate_operand(operand?, &mut instructions))
             })
             .collect();
 
@@ -396,15 +407,14 @@ impl CodeGeneratingVisitor<'_> {
             .members
             .iter()
             .filter_map(|member| {
-                if let Some(expr) = member.expression.as_ref() {
-                    // Visit variable expression.
-                    let (variable_operand, variable_instructions) = self.visit_expression(expr);
-                    instructions.extend(variable_instructions);
-
-                    variable_operand
+                let operand = if let Some(expr) = member.expression.as_ref() {
+                    let (operand, stmts) = self.visit_expression(expr);
+                    instructions.extend(stmts);
+                    operand?
                 } else {
-                    Some(self.visit_path(&Path::from(member.identifier).to_local()))
-                }
+                    self.visit_path(&Path::from(member.identifier).to_local())
+                };
+                Some(self.aggregate_operand(operand, &mut instructions))
             })
             .collect();
 
@@ -418,9 +428,19 @@ impl CodeGeneratingVisitor<'_> {
         (AleoExpr::Reg(dest_reg), instructions)
     }
 
-    fn visit_array_access(&mut self, input: &ArrayAccess) -> AleoExpr {
-        let (array_operand, _) = self.visit_expression(&input.array);
-        let array_operand = array_operand.expect("Trying to access an element of an empty expression.");
+    fn visit_array_access(&mut self, input: &ArrayAccess) -> (AleoExpr, Vec<AleoStmt>) {
+        let (array_operand, mut instructions) = self.visit_expression(&input.array);
+        let mut array_operand = array_operand.expect("Trying to access an element of an empty expression.");
+
+        // snarkVM can index a register but not a checksum operand. Wrap the checksum
+        // in a one-element array so the cast can take the whole checksum as input.
+        if matches!(array_operand, AleoExpr::Checksum(_)) {
+            let ty = self.state.types.resolve(self.state.type_table.get(&input.array.id()).unwrap());
+            let wrapper = AleoType::Array { inner: Box::new(self.visit_type(&ty)), len: 1 };
+            let dest = self.next_register();
+            instructions.push(AleoStmt::Cast(array_operand, dest.clone(), wrapper));
+            array_operand = AleoExpr::ArrayAccess(Box::new(AleoExpr::Reg(dest)), Box::new(AleoExpr::U32(0)));
+        }
 
         assert!(
             matches!(
@@ -438,7 +458,7 @@ impl CodeGeneratingVisitor<'_> {
             _ => panic!("Array indices must be integer literals"),
         };
 
-        AleoExpr::ArrayAccess(Box::new(array_operand), Box::new(index_operand))
+        (AleoExpr::ArrayAccess(Box::new(array_operand), Box::new(index_operand)), instructions)
     }
 
     fn visit_member_access(&mut self, input: &MemberAccess) -> (AleoExpr, Vec<AleoStmt>) {
@@ -469,6 +489,7 @@ impl CodeGeneratingVisitor<'_> {
     fn visit_repeat(&mut self, input: &RepeatExpression) -> (AleoExpr, Vec<AleoStmt>) {
         let (operand, mut operand_instructions) = self.visit_expression(&input.expr);
         let operand = operand.expect("Trying to repeat an empty expression");
+        let operand = self.aggregate_operand(operand, &mut operand_instructions);
 
         let count = input.count.as_u32().expect("repeat count should be known at this point");
 
@@ -941,7 +962,7 @@ impl CodeGeneratingVisitor<'_> {
                     )),
                     vec![],
                 ),
-                Intrinsic::SelfChecksum => (Some(AleoExpr::RawName("checksum".into())), vec![]),
+                Intrinsic::SelfChecksum => (Some(AleoExpr::Checksum("checksum".into())), vec![]),
                 Intrinsic::SelfEdition => (Some(AleoExpr::RawName("edition".into())), vec![]),
                 Intrinsic::SelfProgramOwner => (Some(AleoExpr::RawName("program_owner".into())), vec![]),
                 Intrinsic::SelfCaller => (Some(AleoExpr::RawName("self.caller".into())), vec![]),
@@ -1004,8 +1025,8 @@ impl CodeGeneratingVisitor<'_> {
                     (Some(AleoExpr::Reg(dest_reg)), vec![instruction])
                 }
                 Intrinsic::GroupGen => (Some(AleoExpr::RawName("group::GEN".into())), vec![]),
-                Intrinsic::AleoGenerator => (Some(AleoExpr::RawName("aleo::GENERATOR".into())), vec![]),
-                Intrinsic::AleoGeneratorPowers => (Some(AleoExpr::RawName("aleo::GENERATOR_POWERS".into())), vec![]),
+                Intrinsic::AleoGenerator => (Some(AleoExpr::Generator), vec![]),
+                Intrinsic::AleoGeneratorPowers => (Some(AleoExpr::GeneratorPowers), vec![]),
                 Intrinsic::ChaChaRand(type_) => {
                     let dest_reg = self.next_register();
                     let instruction = AleoStmt::RandChacha(dest_reg.clone(), type_.into());
@@ -1059,7 +1080,7 @@ impl CodeGeneratingVisitor<'_> {
                     (None, vec![instruction])
                 }
                 Intrinsic::ProgramChecksum => {
-                    (Some(AleoExpr::RawName(generate_program_core(&args[0].to_string(), "checksum"))), vec![])
+                    (Some(AleoExpr::Checksum(generate_program_core(&args[0].to_string(), "checksum"))), vec![])
                 }
                 Intrinsic::ProgramEdition => {
                     (Some(AleoExpr::RawName(generate_program_core(&args[0].to_string(), "edition"))), vec![])
@@ -1074,7 +1095,7 @@ impl CodeGeneratingVisitor<'_> {
                     let component = args[1].to_string();
                     let component = component.trim_matches('\'');
                     let name = format!("{component}/checksum");
-                    (Some(AleoExpr::RawName(generate_program_core(&args[0].to_string(), &name))), vec![])
+                    (Some(AleoExpr::Checksum(generate_program_core(&args[0].to_string(), &name))), vec![])
                 }
                 Intrinsic::Serialize(variant) => {
                     // Get the input type.
