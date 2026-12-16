@@ -1,0 +1,29 @@
+program gm_lib.aleo;
+
+struct Buf__9sJ3EGmyalk:
+    bits as [boolean; 2u32];
+
+struct Buf__2z0N2MaKN2r:
+    bits as [boolean; 3u32];
+
+function first:
+    input r0 as boolean.private;
+    cast r0 false into r1 as [boolean; 2u32];
+    output r1[0u32] as boolean.private;
+
+constructor:
+    assert.eq edition 0u16;
+// --- Next Program --- //
+import gm_lib.aleo;
+program gm_user.aleo;
+
+function main:
+    input r0 as boolean.private;
+    cast r0 false true into r1 as [boolean; 3u32];
+    call gm_lib.aleo/first r1[0u32] into r2;
+    output r2 as boolean.private;
+
+constructor:
+    assert.eq edition 0u16;
+status: success
+output: true
