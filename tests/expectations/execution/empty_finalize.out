@@ -1,0 +1,43 @@
+program empty_finalize.aleo;
+
+function e1:
+    input r0 as boolean.private;
+    async e1 r0 into r1;
+    output r1 as empty_finalize.aleo/e1.future;
+
+finalize e1:
+    input r0 as boolean.public;
+    assert.eq true true;
+
+constructor:
+    assert.eq edition 0u16;
+verified: true
+status: accepted
+{
+  "transitions": [
+    {
+      "id": "au1ps2qzjfqrmvd4mqwg60q96tuq6zengd69aew56vxytdmne4u0sys55x23f",
+      "program": "empty_finalize.aleo",
+      "function": "e1",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "941982087029153764154943393674140568402787243355732664406349211347820742655field",
+          "value": "ciphertext1qyqv3v2lhajvcvyw333aez3rwfumehzd2s5tsszxxs3mnzdurmqpcqclz9ya7"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "5228663967935861012704208597485625066250636180872982164239983903098727121000field",
+          "value": "{\n  program_id: empty_finalize.aleo,\n  function_name: e1,\n  arguments: [\n    true\n  ]\n}"
+        }
+      ],
+      "tpk": "3811074406629195954216059258215016032066184686861363185500676760218779416498group",
+      "tcm": "6886197679150910388368478086181380511165935873670840113535207302699880267990field",
+      "scm": "1270158785637487336977754655249857752205648006747743252994007286010283855013field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+
