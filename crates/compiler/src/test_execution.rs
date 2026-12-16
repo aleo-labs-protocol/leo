@@ -148,6 +148,9 @@ fn execution_runner(source: &str) -> String {
     // Captures quote-delimited strings.
     let re_input = regex::Regex::new(r#""([^"]+)""#).unwrap();
 
+    // The header is the comment that opens the file; the program below it is not scanned for unknown keys.
+    let mut in_header = true;
+
     for line in source.lines() {
         if line.starts_with("[case]") {
             cases.push(Default::default());
@@ -173,13 +176,15 @@ fn execution_runner(source: &str) -> String {
             config.seed = rest.parse::<u64>().unwrap();
         } else if let Some(rest) = line.strip_prefix("start_height = ") {
             config.start_height = Some(rest.parse::<u32>().unwrap())
-        } else if let Some((key, _)) = line.split_once(" = ")
+        } else if in_header
+            && let Some((key, _)) = line.split_once(" = ")
             && !key.is_empty()
             && key.chars().all(|c| c.is_ascii_lowercase() || c == '_')
         {
             // A header key that is not read would leave the test running without it, so fail instead.
             panic!("unknown key `{key}` in the execution test header");
         }
+        in_header &= !line.contains("*/");
     }
 
     // Split the sources and add them to the config.
