@@ -1,0 +1,25 @@
+program gi_base.aleo;
+
+struct Pair__3rmGFPoWpEA:
+    x as u32;
+
+struct Pair__LPGrTyGejis:
+    x as u32;
+
+function get:
+    output 2u32 as u32.private;
+
+constructor:
+    assert.eq edition 0u16;
+// --- Next Program --- //
+import gi_base.aleo;
+program gi_top.aleo;
+
+function main:
+    call gi_base.aleo/get into r0;
+    output r0 as u32.private;
+
+constructor:
+    assert.eq edition 0u16;
+status: success
+output: 2u32
