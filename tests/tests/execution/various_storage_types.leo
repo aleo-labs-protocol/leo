@@ -1,6 +1,5 @@
 /*
 seed = 987654321
-min_height = 16
 
 [case]
 program = "mixed_types.aleo"
