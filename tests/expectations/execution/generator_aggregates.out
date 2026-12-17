@@ -1,0 +1,43 @@
+program generators.aleo;
+
+record R:
+    owner as address.private;
+    g as group.private;
+
+struct S:
+    a as u8;
+    g as group;
+
+function main:
+    input r0 as u8.private;
+    cast aleo::GENERATOR into r1 as group;
+    cast r0 r1 into r2 as S;
+    cast aleo::GENERATOR into r3 as group;
+    cast self.signer r3 into r4 as R.record;
+    cast aleo::GENERATOR into r5 as group;
+    cast aleo::GENERATOR_POWERS[3u32] into r6 as group;
+    cast aleo::GENERATOR into r7 as group;
+    cast r5 r6 r7 into r8 as [group; 3u32];
+    cast aleo::GENERATOR into r9 as group;
+    cast r9 r9 into r10 as [group; 2u32];
+    output r2 as S.private;
+    output r4 as R.record;
+    output r8 as [group; 3u32].private;
+    output r10 as [group; 2u32].private;
+
+constructor:
+    assert.eq edition 0u16;
+status: success
+output: ({a: 3u8, g: 522678458525321116977504528531602186870683848189190546523208313015552693483group}, {
+  owner: aleo1rhgdu77hgyqd3xjj8ucu3jj9r2krwz6mnzyd80gncr5fxcwlh5rsvzp9px.private,
+  g: 522678458525321116977504528531602186870683848189190546523208313015552693483group.private,
+  _nonce: 7612631516125746201766718338321195774842969761660532192522397251704073331191group.public,
+  _version: 1u8.public
+}, [
+  522678458525321116977504528531602186870683848189190546523208313015552693483group,
+  4457134701418934866122997361044187331199714663533607092023093659206745666743group,
+  522678458525321116977504528531602186870683848189190546523208313015552693483group
+], [
+  522678458525321116977504528531602186870683848189190546523208313015552693483group,
+  522678458525321116977504528531602186870683848189190546523208313015552693483group
+])

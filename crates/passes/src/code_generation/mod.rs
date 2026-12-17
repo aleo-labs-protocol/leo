@@ -443,6 +443,9 @@ pub enum AleoExpr {
     ArrayAccess(Box<AleoExpr>, Box<AleoExpr>),
     MemberAccess(Box<AleoExpr>, String),
     RawName(String),
+    Checksum(String),
+    Generator,
+    GeneratorPowers,
     // Literals
     Address(String),
     Identifier(String),
@@ -463,6 +466,13 @@ pub enum AleoExpr {
     I64(i64),
     I128(i128),
 }
+impl AleoExpr {
+    pub(crate) fn is_generator_operand(&self) -> bool {
+        matches!(self, Self::Generator)
+            || matches!(self, Self::ArrayAccess(base, _) if matches!(**base, Self::GeneratorPowers))
+    }
+}
+
 impl Display for AleoExpr {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
@@ -470,7 +480,9 @@ impl Display for AleoExpr {
             Self::Tuple(regs) => write!(f, "{}", regs.iter().map(|reg| reg.to_string()).join(" ")),
             Self::ArrayAccess(array, index) => write!(f, "{array}[{index}]"),
             Self::MemberAccess(comp, member) => write!(f, "{comp}.{member}"),
-            Self::RawName(n) => write!(f, "{n}"),
+            Self::RawName(n) | Self::Checksum(n) => write!(f, "{n}"),
+            Self::Generator => write!(f, "aleo::GENERATOR"),
+            Self::GeneratorPowers => write!(f, "aleo::GENERATOR_POWERS"),
             // Literals
             Self::Identifier(val) => write!(f, "'{val}'"),
             Self::Address(val) => write!(f, "{val}"),
