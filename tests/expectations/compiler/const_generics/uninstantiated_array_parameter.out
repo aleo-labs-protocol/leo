@@ -1,0 +1,17 @@
+program source.aleo;
+
+function read_number:
+    output 17u16 as u16.private;
+
+constructor:
+    assert.eq edition 0u16;
+// --- Next Program --- //
+import source.aleo;
+program consumer.aleo;
+
+function read_number:
+    call source.aleo/read_number into r0;
+    output r0 as u16.private;
+
+constructor:
+    assert.eq edition 0u16;

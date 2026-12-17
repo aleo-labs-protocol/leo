@@ -18,7 +18,6 @@ use super::ConstPropagationVisitor;
 
 use leo_ast::{
     AstReconstructor as _,
-    ConstParameter,
     Constructor,
     Function,
     Input,
@@ -108,13 +107,9 @@ impl UnitReconstructor for ConstPropagationVisitor<'_> {
             *c = declaration;
         }
 
-        // Pass generic functions (those with const parameters) through unchanged; they will be
-        // monomorphized into the consuming program's scope and const-propagated at that point.
-        input.functions = input
-            .functions
-            .into_iter()
-            .map(|(i, f)| if f.const_parameters.is_empty() { (i, self.reconstruct_function(f)) } else { (i, f) })
-            .collect();
+        for (_, function) in &mut input.functions {
+            *function = self.reconstruct_function(std::mem::take(function));
+        }
 
         for (_, interface) in &mut input.interfaces {
             *interface = self.reconstruct_interface(std::mem::take(interface));
@@ -127,15 +122,12 @@ impl UnitReconstructor for ConstPropagationVisitor<'_> {
     }
 
     fn reconstruct_function(&mut self, mut function: Function) -> Function {
+        // Const parameters get concrete values during monomorphization.
+        if !function.const_parameters.is_empty() {
+            return function;
+        }
+
         self.in_scope(function.id(), |slf| {
-            function.const_parameters = function
-                .const_parameters
-                .iter()
-                .map(|param| ConstParameter {
-                    type_: slf.reconstruct_type_node(param.type_.clone()).0,
-                    ..param.clone()
-                })
-                .collect();
             function.input = function
                 .input
                 .iter()
