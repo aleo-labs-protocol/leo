@@ -1,6 +1,5 @@
 /*
 seed = 987654321
-min_height = 16
 
 [case]
 program = "unwrap_none_test.aleo"
