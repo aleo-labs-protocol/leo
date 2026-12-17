@@ -1,0 +1,18 @@
+program member_writes.aleo;
+
+struct Pair__3Dv7EMQCj3T:
+    first as u8;
+    second as u8;
+
+function compute:
+    input r0 as u8.private;
+    cast r0 r0 into r1 as [u8; 2u32];
+    add 1u8 r1[1u32] into r2;
+    add 2u8 r0 into r3;
+    output r2 as u8.private;
+    output r3 as u8.private;
+
+constructor:
+    assert.eq edition 0u16;
+status: success
+output: (4u8, 5u8)

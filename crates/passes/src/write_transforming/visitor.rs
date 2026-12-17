@@ -14,7 +14,7 @@
 // You should have received a copy of the GNU General Public License
 // along with the Leo library. If not, see <https://www.gnu.org/licenses/>.
 
-use crate::CompilerState;
+use crate::{CompilerState, common::library_functions};
 
 use leo_ast::{
     ArrayAccess,
@@ -294,10 +294,8 @@ impl AstVisitor for WriteTransformingFiller<'_> {
 
 impl WriteTransformingFiller<'_> {
     fn fill(&mut self, program: &Program) {
-        for stub in program.stubs.iter() {
-            if let (_, Stub::FromLeo { program, .. }) = stub {
-                self.fill(program);
-            }
+        for stub in program.stubs.values() {
+            self.fill_stub(stub);
         }
         for (_, module) in program.modules.iter() {
             self.0.program = module.unit_name;
@@ -310,6 +308,22 @@ impl WriteTransformingFiller<'_> {
                 self.0.program = scope.program_id.as_symbol();
                 self.visit_block(&function.block);
             }
+        }
+    }
+
+    fn fill_stub(&mut self, stub: &Stub) {
+        match stub {
+            Stub::FromLeo { program, .. } => self.fill(program),
+            Stub::FromLibrary { library, .. } => {
+                for (location, function) in library_functions(library) {
+                    self.0.program = location.program;
+                    self.visit_block(&function.block);
+                }
+                for stub in library.stubs.values() {
+                    self.fill_stub(stub);
+                }
+            }
+            Stub::FromAleo { .. } => {}
         }
     }
 
