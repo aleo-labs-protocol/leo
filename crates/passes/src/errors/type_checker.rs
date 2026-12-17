@@ -1161,6 +1161,16 @@ pub(crate) fn external_call_in_conditional(span: Span) -> Formatted {
         )
 }
 
+pub(crate) fn external_final_return_with_local_block(span: Span) -> Formatted {
+    Formatted::error(
+        CODE_PREFIX,
+        CODE_MASK + 199,
+        "an entry point with a local `final` block cannot return an external `Final`",
+        span,
+    )
+    .with_help("Return the result of the local `final` block on every path.")
+}
+
 // TypeCheckerWarning builder functions
 
 pub(crate) fn caller_as_record_owner(record_name: impl Display, span: Span) -> Formatted {

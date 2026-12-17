@@ -630,6 +630,12 @@ impl UnitVisitor for TypeCheckingVisitor<'_> {
 
                 slf.visit_block(&function.block);
 
+                if slf.scope_state.already_contains_an_async_block
+                    && let Some(span) = slf.scope_state.external_final_return
+                {
+                    slf.emit_err(crate::errors::type_checker::external_final_return_with_local_block(span));
+                }
+
                 // If the function has a return type, then check that it has a return.
                 if function.output_type != TypeKind::Unit && !slf.scope_state.has_return {
                     slf.emit_err(crate::errors::type_checker::missing_return(function.span));

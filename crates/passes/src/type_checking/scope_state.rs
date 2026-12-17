@@ -16,7 +16,7 @@
 
 use indexmap::IndexMap;
 use leo_ast::{Location, Variant};
-use leo_span::Symbol;
+use leo_span::{Span, Symbol};
 
 pub struct ScopeState {
     /// The name of the function that we are currently traversing.
@@ -43,6 +43,8 @@ pub struct ScopeState {
     /// Whether an earlier conditional branch in the current function returned early,
     /// making subsequent statements conditionally reachable.
     pub(crate) has_conditional_return: bool,
+    /// The first return of a `Final` from an external program.
+    pub(crate) external_final_return: Option<Span>,
     /// Location of most recent external call that produced a future.
     pub(crate) call_location: Option<Location>,
     /// Whether we are currently traversing a constructor.
@@ -68,6 +70,7 @@ impl ScopeState {
             already_contains_an_async_block: false,
             is_conditional: false,
             has_conditional_return: false,
+            external_final_return: None,
             call_location: None,
             is_constructor: false,
             has_onchain_context: false,
@@ -83,6 +86,7 @@ impl ScopeState {
         self.has_called_finalize = false;
         self.is_conditional = false;
         self.has_conditional_return = false;
+        self.external_final_return = None;
         self.call_location = None;
         self.is_constructor = false;
         self.already_contains_an_async_block = false;

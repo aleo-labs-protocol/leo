@@ -2111,16 +2111,18 @@ impl AstVisitor for TypeCheckingVisitor<'_> {
                     ));
                 }
 
-                // Now make sure that none of the tuple elements is a tuple
-                input.elements.iter().zip(expected_types.elements()).for_each(|(expr, expected_el_ty)| {
+                let mut element_types = expected_types.elements().to_vec();
+                for (expr, expected_el_ty) in input.elements.iter().zip(&mut element_types) {
                     if matches!(expr, Expression::Tuple(_)) {
                         self.emit_err(crate::errors::type_checker::nested_tuple_expression(expr.span()));
                     }
-                    self.visit_expression(expr, &Some(expected_el_ty.clone()));
-                });
-
-                // Just return the expected type since we proved it's correct
-                expected.clone()
+                    let actual = self.visit_expression(expr, &Some(expected_el_ty.clone()));
+                    // Preserve the origin of a Final even when the annotation only says `Final`.
+                    if matches!((&*expected_el_ty, &actual), (Future(_), Future(_))) {
+                        *expected_el_ty = actual;
+                    }
+                }
+                Tuple(TupleType::new(element_types))
             } else {
                 // If the expected type is not a tuple, then we just error out
 
@@ -2677,6 +2679,7 @@ impl AstVisitor for TypeCheckingVisitor<'_> {
             .lookup_function(current_program, &Location::new(current_program, caller_path.clone()))
             .expect("The symbol table creator should already have visited all functions.");
 
+        let returns_final = func_symbol.function.has_final_output();
         let mut return_type = func_symbol.function.output_type.clone();
 
         if self.scope_state.variant == Some(Variant::EntryPoint) && self.scope_state.has_called_finalize {
@@ -2717,7 +2720,18 @@ impl AstVisitor for TypeCheckingVisitor<'_> {
             }
         }
 
-        self.visit_expression(&input.expression, &Some(return_type));
+        let actual = self.visit_expression(&input.expression, &Some(return_type));
+        if self.scope_state.variant == Some(Variant::EntryPoint) && returns_final {
+            let final_type = match &actual {
+                Tuple(tuple) => tuple.elements().last(),
+                _ => Some(&actual),
+            };
+            if let Some(Future(future)) = final_type
+                && future.location.as_ref().is_some_and(|location| location.program != current_program)
+            {
+                self.scope_state.external_final_return.get_or_insert(input.span());
+            }
+        }
 
         // Set the `has_return` flag after processing `input.expression` so that we don't error out
         // on something like `return async { .. }`.

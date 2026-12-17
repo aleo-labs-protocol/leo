@@ -1,0 +1,14 @@
+[ETYC0372199] Error: an entry point with a local `final` block cannot return an external `Final`
+   ╭─[ compiler-test:8:13 ]
+   │
+ 8 │             return external;
+   │ 
+   │ Help: Return the result of the local `final` block on every path.
+───╯
+[ETYC0372199] Error: an entry point with a local `final` block cannot return an external `Final`
+    ╭─[ compiler-test:20:9 ]
+    │
+ 20 │         return output;
+    │ 
+    │ Help: Return the result of the local `final` block on every path.
+────╯
