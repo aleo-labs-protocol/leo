@@ -169,17 +169,20 @@ impl AstReconstructor for MonomorphizationVisitor<'_> {
         input_call: CallExpression,
         _additional: &(),
     ) -> (Expression, Self::AdditionalOutput) {
-        let callee_loc = input_call.function.expect_global_location();
-
-        // Cross-program entry-point and view calls stay as direct Aleo `call`s and don't need
-        // monomorphization. Everything else falls through: generic callees are monomorphized
-        // below, non-generic ones bail at the `const_arguments.is_empty()` check.
-        if self.state.symbol_table.is_cross_program_call_target(self.program, callee_loc) {
+        // Proceed only if there are some const arguments.
+        //
+        // This has to come before the symbol table lookup below. The body of a generic function is
+        // reconstructed again for each of its instances, and may already call functions that were
+        // monomorphized in this pass. Those have no const arguments left, and the symbol table
+        // doesn't know them yet.
+        if input_call.const_arguments.is_empty() {
             return (input_call.into(), Default::default());
         }
 
-        // Proceed only if there are some const arguments.
-        if input_call.const_arguments.is_empty() {
+        // Cross-program entry-point and view calls stay as direct Aleo `call`s and don't need
+        // monomorphization.
+        let callee_loc = input_call.function.expect_global_location();
+        if self.state.symbol_table.is_cross_program_call_target(self.program, callee_loc) {
             return (input_call.into(), Default::default());
         }
 
