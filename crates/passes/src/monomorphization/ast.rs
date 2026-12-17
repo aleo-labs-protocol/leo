@@ -166,9 +166,13 @@ impl AstReconstructor for MonomorphizationVisitor<'_> {
 
     fn reconstruct_call(
         &mut self,
-        input_call: CallExpression,
+        mut input_call: CallExpression,
         _additional: &(),
     ) -> (Expression, Self::AdditionalOutput) {
+        // An argument can itself be a generic call, whatever becomes of this call.
+        input_call.arguments =
+            input_call.arguments.into_iter().map(|arg| self.reconstruct_expression(arg, &()).0).collect();
+
         // Proceed only if there are some const arguments.
         //
         // This has to come before the symbol table lookup below. The body of a generic function is
