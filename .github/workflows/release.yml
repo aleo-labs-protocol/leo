@@ -136,7 +136,7 @@ jobs:
 
   macos:
     name: macOS X86
-    runs-on: macos-14-large
+    runs-on: macos-15-large
     steps:
       - name: Checkout Specific Tag
         uses: actions/checkout@v7
