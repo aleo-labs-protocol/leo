@@ -1,3 +1,11 @@
-Error [EDIS03713001]: dependency `.aleo` failed snarkVM validation: Output 'r4' does not match the expected output operand type: expected 'dynamic.future', found 'test.aleo/main.future'
-     |
-     = This usually means the dependency is hand-crafted Aleo bytecode (or produced by a non-Leo toolchain) that uses a feature snarkVM accepts syntactically but rejects semantically. Regenerate the dependency from Leo source if possible.
+[ETYC0372104] Error: not all `Final`s were consumed: f
+   ╭─[ compiler-test:3:5 ]
+   │
+ 3 │ ╭─▶     fn main(prog: field, net: field, func: field, arg: u64) -> Final {
+   ┆ ┆   
+ 6 │ ├─▶     }
+   │ │           
+   │ ╰─────────── here
+   │     
+   │     Help: Each `Final` must be consumed exactly once. Pass it to a `final fn` call or use it inside a `final` block.
+───╯

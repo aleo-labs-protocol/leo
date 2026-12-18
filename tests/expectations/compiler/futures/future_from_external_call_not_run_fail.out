@@ -1,0 +1,33 @@
+[ETYC0372104] Error: not all `Final`s were consumed: f
+   ╭─[ compiler-test:6:5 ]
+   │
+ 6 │ ╭─▶     fn dropped(k: u8) -> u8 {
+   ┆ ┆   
+ 9 │ ├─▶     }
+   │ │           
+   │ ╰─────────── here
+   │     
+   │     Help: Each `Final` must be consumed exactly once. Pass it to a `final fn` call or use it inside a `final` block.
+───╯
+[ETYC0372104] Error: not all `Final`s were consumed: f
+    ╭─[ compiler-test:12:5 ]
+    │
+ 12 │ ╭─▶     fn returned(k: u8) -> Final {
+    ┆ ┆   
+ 15 │ ├─▶     }
+    │ │           
+    │ ╰─────────── here
+    │     
+    │     Help: Each `Final` must be consumed exactly once. Pass it to a `final fn` call or use it inside a `final` block.
+────╯
+[ETYC0372104] Error: not all `Final`s were consumed: r
+    ╭─[ compiler-test:18:5 ]
+    │
+ 18 │ ╭─▶     fn in_tuple(k: u8) -> u8 {
+    ┆ ┆   
+ 21 │ ├─▶     }
+    │ │           
+    │ ╰─────────── here
+    │     
+    │     Help: Each `Final` must be consumed exactly once. Pass it to a `final fn` call or use it inside a `final` block.
+────╯

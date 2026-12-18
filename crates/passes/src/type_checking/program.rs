@@ -630,6 +630,19 @@ impl UnitVisitor for TypeCheckingVisitor<'_> {
 
                 slf.visit_block(&function.block);
 
+                // A `Final` from an external call is run only from this function's final block.
+                // Without one, the `Final` never runs, and snarkVM rejects the deployment.
+                if function.variant == Variant::EntryPoint
+                    && !slf.scope_state.has_called_finalize
+                    && !slf.scope_state.already_contains_an_async_block
+                    && !slf.scope_state.futures.is_empty()
+                {
+                    slf.emit_err(crate::errors::type_checker::not_all_finals_consumed(
+                        slf.scope_state.futures.keys().join(", "),
+                        function.span,
+                    ));
+                }
+
                 // If the function has a return type, then check that it has a return.
                 if function.output_type != TypeKind::Unit && !slf.scope_state.has_return {
                     slf.emit_err(crate::errors::type_checker::missing_return(function.span));
