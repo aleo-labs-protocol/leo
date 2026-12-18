@@ -244,7 +244,12 @@ impl AstReconstructor for MonomorphizationVisitor<'_> {
             let mut function = replacer.reconstruct_function(callee_fn.clone());
 
             // Now, reconstruct the function to actually monomorphize its content such as generic struct expressions.
+            //
+            // The body is in the unit that defines the function, such as a library, and can call that unit's own
+            // dependencies, which the caller's unit may not import.
+            let caller_unit = std::mem::replace(&mut self.program, callee_loc.program);
             function = self.reconstruct_function(function);
+            self.program = caller_unit;
             function.identifier = Identifier {
                 name: new_callee_path.identifier().name,
                 span: leo_span::Span::default(),

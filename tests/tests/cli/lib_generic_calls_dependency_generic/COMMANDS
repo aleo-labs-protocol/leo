@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+
+LEO_BIN=${1}
+
+cd app || exit 1
+${LEO_BIN} build
+${LEO_BIN} run call_direct 1u32
+${LEO_BIN} run call_nested 1u32
