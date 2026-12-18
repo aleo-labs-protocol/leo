@@ -166,9 +166,13 @@ impl AstReconstructor for MonomorphizationVisitor<'_> {
 
     fn reconstruct_call(
         &mut self,
-        input_call: CallExpression,
+        mut input_call: CallExpression,
         _additional: &(),
     ) -> (Expression, Self::AdditionalOutput) {
+        // An argument can itself be a generic call, whatever becomes of this call.
+        input_call.arguments =
+            input_call.arguments.into_iter().map(|arg| self.reconstruct_expression(arg, &()).0).collect();
+
         // Proceed only if there are some const arguments.
         //
         // This has to come before the symbol table lookup below. The body of a generic function is
@@ -240,7 +244,12 @@ impl AstReconstructor for MonomorphizationVisitor<'_> {
             let mut function = replacer.reconstruct_function(callee_fn.clone());
 
             // Now, reconstruct the function to actually monomorphize its content such as generic struct expressions.
+            //
+            // The body is in the unit that defines the function, such as a library, and can call that unit's own
+            // dependencies, which the caller's unit may not import.
+            let caller_unit = std::mem::replace(&mut self.program, callee_loc.program);
             function = self.reconstruct_function(function);
+            self.program = caller_unit;
             function.identifier = Identifier {
                 name: new_callee_path.identifier().name,
                 span: leo_span::Span::default(),
