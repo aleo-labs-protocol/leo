@@ -426,6 +426,38 @@ impl leo_ast::AstReconstructor for OptionLoweringVisitor<'_> {
         (input.into(), all_stmts)
     }
 
+    fn reconstruct_dynamic_op(
+        &mut self,
+        mut input: DynamicOpExpression,
+        _additional: &Self::AdditionalInput,
+    ) -> (Expression, Self::AdditionalOutput) {
+        // Keep the statements that lowering the operands emits (for example the temporaries
+        // behind `unwrap_or`), since the expression that uses them is kept.
+        let mut all_stmts = Vec::new();
+
+        let (target_program, mut stmts) = self.reconstruct_expression(input.target_program, &None);
+        all_stmts.append(&mut stmts);
+        input.target_program = target_program;
+
+        input.network = input.network.map(|network| {
+            let (network, mut stmts) = self.reconstruct_expression(network, &None);
+            all_stmts.append(&mut stmts);
+            network
+        });
+
+        if let DynamicOpKind::Call { arguments, .. } | DynamicOpKind::Op { arguments, .. } = &mut input.kind {
+            for arg in arguments.iter_mut() {
+                let (expr, mut stmts) = self.reconstruct_expression(std::mem::take(arg), &None);
+                all_stmts.append(&mut stmts);
+                *arg = expr;
+            }
+        }
+
+        input.interface = self.reconstruct_type(input.interface).0;
+
+        (input.into(), all_stmts)
+    }
+
     fn reconstruct_cast(
         &mut self,
         mut input: CastExpression,
