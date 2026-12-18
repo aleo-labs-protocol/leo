@@ -1,0 +1,41 @@
+program main.aleo;
+
+struct Optional__DmN5CQ9hzeK:
+    is_some as boolean;
+    val as u64;
+
+mapping mp1:
+    key as u64.public;
+    value as u64.public;
+
+function ping:
+    input r0 as u64.private;
+    output r0 as u64.private;
+
+function call_dynamic:
+    input r0 as u64.private;
+    input r1 as boolean.private;
+    ternary r1 r0 0u64 into r2;
+    cast r1 r2 into r3 as Optional__DmN5CQ9hzeK;
+    ternary r3.is_some r3.val 1u64 into r4;
+    call.dynamic 'main' 'aleo' 'ping' with r4 (as u64.private) into r5 (as u64.private);
+    output r5 as u64.private;
+
+function main:
+    input r0 as u64.private;
+    async main r0 into r1;
+    output r1 as main.aleo/main.future;
+
+finalize main:
+    input r0 as u64.public;
+    cast true r0 into r1 as Optional__DmN5CQ9hzeK;
+    ternary r1.is_some r1.val 0u64 into r2;
+    get.or_use.dynamic 'main' 'aleo' 'mp1'[r2] 0u64 into r3 as u64;
+    ternary r1.is_some r1.val 1u64 into r4;
+    contains.dynamic 'main' 'aleo' 'mp1'[r4] into r5;
+    is.eq r3 0u64 into r6;
+    or r5 r6 into r7;
+    assert.eq r7 true;
+
+constructor:
+    assert.eq edition 0u16;
