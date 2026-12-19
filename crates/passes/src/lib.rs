@@ -106,6 +106,9 @@ pub use name_validation::*;
 mod check_interfaces;
 pub use check_interfaces::*;
 
+mod check_unrun_finals;
+pub use check_unrun_finals::*;
+
 mod write_transforming;
 pub use write_transforming::*;
 

@@ -1,11 +1,7 @@
-[ETYC0372104] Error: not all `Final`s were consumed: f
-   ╭─[ compiler-test:3:5 ]
+[ETYC0372104] Error: not all `Final`s were consumed: a dynamic call
+   ╭─[ compiler-test:4:24 ]
    │
- 3 │ ╭─▶     fn main(prog: field, net: field, func: field, arg: u64) -> Final {
-   ┆ ┆   
- 6 │ ├─▶     }
-   │ │           
-   │ ╰─────────── here
-   │     
-   │     Help: Each `Final` must be consumed exactly once. Pass it to a `final fn` call or use it inside a `final` block.
+ 4 │         let f: Final = _dynamic_call::[Final](prog, net, func, arg);
+   │ 
+   │ Help: Each `Final` must be consumed exactly once. Pass it to a `final fn` call or use it inside a `final` block.
 ───╯

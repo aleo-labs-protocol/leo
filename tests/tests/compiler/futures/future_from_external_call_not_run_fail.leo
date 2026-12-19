@@ -34,6 +34,18 @@ program parent.aleo {
         return r.0;
     }
 
+    // The call's result is discarded, so no variable holds the `Final`.
+    fn discarded(k: u8) {
+        child.aleo::put(k);
+    }
+
+    // A loop that unrolls to one iteration still makes the call.
+    fn in_loop(k: u8) {
+        for i: u8 in 0u8..1u8 {
+            let (x, f): (u8, Final) = child.aleo::put(k + i);
+        }
+    }
+
     @noupgrade
     constructor() {}
 }
