@@ -16,6 +16,7 @@
 
 use crate::{
     CheckInterfaces,
+    CheckUnrunFinals,
     CompilerState,
     ConstPropagation,
     GlobalItemsCollection,
@@ -80,6 +81,10 @@ impl Pass for ConstPropUnrollAndMorphing {
                 // We've reached a fixed point. Verify interface conformance now that const propagation,
                 // loop unrolling, and monomorphization have fully converged.
                 CheckInterfaces::do_pass((), state)?;
+
+                // A `Final` from an external call needs a final block to run it. Check this only now, so a call
+                // in a loop that unrolls to nothing is not counted.
+                CheckUnrunFinals::do_pass((), state)?;
 
                 // See if we have any errors.
                 if let Some(not_evaluated_span) = const_prop_output.const_not_evaluated {

@@ -1,0 +1,29 @@
+program child.aleo;
+
+mapping m:
+    key as u8.public;
+    value as u8.public;
+
+function put:
+    input r0 as u8.private;
+    async put r0 into r1;
+    output r1 as child.aleo/put.future;
+
+finalize put:
+    input r0 as u8.public;
+    set r0 into m[r0];
+
+constructor:
+    assert.eq edition 0u16;
+// --- Next Program --- //
+import child.aleo;
+program parent.aleo;
+
+function bound:
+    input r0 as u8.private;
+
+function discarded:
+    input r0 as u8.private;
+
+constructor:
+    assert.eq edition 0u16;
