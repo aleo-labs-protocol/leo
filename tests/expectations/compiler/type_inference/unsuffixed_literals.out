@@ -75,28 +75,28 @@
      │ 
      │ Help: The operands are constant, so this operation was evaluated at compile time and would also fail at runtime. Adjust the operands to avoid the failure (e.g. division by zero or integer overflow).
 ─────╯
-[ECEV0378000] Error: binary operation `1u32 rem_wrapped 0u32` failed at compile time: Type error
+[ECEV0378000] Error: binary operation `1u32 rem_wrapped 0u32` failed at compile time: rem by zero
      ╭─[ compiler-test:131:18 ]
      │
  131 │         let j2 = 1.rem_wrapped(a2);
      │ 
      │ Help: The operands are constant, so this operation was evaluated at compile time and would also fail at runtime. Adjust the operands to avoid the failure (e.g. division by zero or integer overflow).
 ─────╯
-[ECEV0378000] Error: binary operation `1u64 rem_wrapped 0u64` failed at compile time: Type error
+[ECEV0378000] Error: binary operation `1u64 rem_wrapped 0u64` failed at compile time: rem by zero
      ╭─[ compiler-test:132:18 ]
      │
  132 │         let j3 = 1u64.rem_wrapped(a3);
      │ 
      │ Help: The operands are constant, so this operation was evaluated at compile time and would also fail at runtime. Adjust the operands to avoid the failure (e.g. division by zero or integer overflow).
 ─────╯
-[ECEV0378000] Error: binary operation `1i16 rem_wrapped 0i16` failed at compile time: Type error
+[ECEV0378000] Error: binary operation `1i16 rem_wrapped 0i16` failed at compile time: rem by zero
      ╭─[ compiler-test:135:23 ]
      │
  135 │         let j6: i16 = 1.rem_wrapped(a6);
      │ 
      │ Help: The operands are constant, so this operation was evaluated at compile time and would also fail at runtime. Adjust the operands to avoid the failure (e.g. division by zero or integer overflow).
 ─────╯
-[ECEV0378000] Error: binary operation `1i32 rem_wrapped 0i32` failed at compile time: Type error
+[ECEV0378000] Error: binary operation `1i32 rem_wrapped 0i32` failed at compile time: rem by zero
      ╭─[ compiler-test:136:23 ]
      │
  136 │         let j7: i32 = 1i32.rem_wrapped(a7);
@@ -131,28 +131,28 @@
      │ 
      │ Help: The operands are constant, so this operation was evaluated at compile time and would also fail at runtime. Adjust the operands to avoid the failure (e.g. division by zero or integer overflow).
 ─────╯
-[ECEV0378000] Error: binary operation `1u32 div_wrapped 0u32` failed at compile time: Type error
+[ECEV0378000] Error: binary operation `1u32 div_wrapped 0u32` failed at compile time: div by zero
      ╭─[ compiler-test:246:18 ]
      │
  246 │         let s2 = 1.div_wrapped(a2);
      │ 
      │ Help: The operands are constant, so this operation was evaluated at compile time and would also fail at runtime. Adjust the operands to avoid the failure (e.g. division by zero or integer overflow).
 ─────╯
-[ECEV0378000] Error: binary operation `1u64 div_wrapped 0u64` failed at compile time: Type error
+[ECEV0378000] Error: binary operation `1u64 div_wrapped 0u64` failed at compile time: div by zero
      ╭─[ compiler-test:247:18 ]
      │
  247 │         let s3 = 1u64.div_wrapped(a3);
      │ 
      │ Help: The operands are constant, so this operation was evaluated at compile time and would also fail at runtime. Adjust the operands to avoid the failure (e.g. division by zero or integer overflow).
 ─────╯
-[ECEV0378000] Error: binary operation `1i16 div_wrapped 0i16` failed at compile time: Type error
+[ECEV0378000] Error: binary operation `1i16 div_wrapped 0i16` failed at compile time: div by zero
      ╭─[ compiler-test:250:23 ]
      │
  250 │         let s6: i16 = 1.div_wrapped(a6);
      │ 
      │ Help: The operands are constant, so this operation was evaluated at compile time and would also fail at runtime. Adjust the operands to avoid the failure (e.g. division by zero or integer overflow).
 ─────╯
-[ECEV0378000] Error: binary operation `1i32 div_wrapped 0i32` failed at compile time: Type error
+[ECEV0378000] Error: binary operation `1i32 div_wrapped 0i32` failed at compile time: div by zero
      ╭─[ compiler-test:251:23 ]
      │
  251 │         let s7: i32 = 1i32.div_wrapped(a7);
