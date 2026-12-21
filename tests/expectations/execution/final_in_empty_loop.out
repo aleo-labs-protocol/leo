@@ -1,0 +1,85 @@
+program child.aleo;
+
+mapping values:
+    key as u8.public;
+    value as u8.public;
+
+function put:
+    input r0 as u8.private;
+    async put r0 into r1;
+    output r1 as child.aleo/put.future;
+
+finalize put:
+    input r0 as u8.public;
+    set r0 into values[r0];
+
+constructor:
+    assert.eq edition 0u16;
+// --- Next Program --- //
+import child.aleo;
+program parent.aleo;
+
+function main:
+    input r0 as u8.private;
+    call child.aleo/put r0 into r1;
+    async main r1 into r2;
+    output r2 as parent.aleo/main.future;
+
+finalize main:
+    input r0 as child.aleo/put.future;
+    await r0;
+
+constructor:
+    assert.eq edition 0u16;
+verified: true
+status: accepted
+{
+  "transitions": [
+    {
+      "id": "au1ykn4089k3vrwcwp5hsevd9vcqwxyz796f94czgul95pdhekg5yrs7gqxff",
+      "program": "child.aleo",
+      "function": "put",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "1030025852582036390023708481313464092253592498170482800682798971347824037856field",
+          "value": "ciphertext1qyqw4d0594szs3s20qd9q0eln9pvf0kcse6yv4a0yvrj90d2u3nyupc4v8l93"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "3434294136868769372282610315006958771617275247208918729515171091008313306432field",
+          "value": "{\n  program_id: child.aleo,\n  function_name: put,\n  arguments: [\n    3u8\n  ]\n}"
+        }
+      ],
+      "tpk": "1609290912002608773020946276845460667325115738873894014348448326892956366148group",
+      "tcm": "4992767101237016177721451023669308961363154863162462680574288935522336043412field",
+      "scm": "7473951525490561254990631822515526281415762788185587230110351869701223720015field"
+    },
+    {
+      "id": "au1rruy7vw2c7qhsl79k09kzw3697krqkzqdrr2lhkkkhts6n365c8s6ls9tk",
+      "program": "parent.aleo",
+      "function": "main",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "6635069591819013879535048675931167533027379391359542887656020832177619086591field",
+          "value": "ciphertext1qyq0pm9hrk2kykulm4ztenahf26n0spd8w6cmce4dy6nm30ldduuypsaytca3"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "2234023284604971071775444357704012736126758506173070198151528007949836491415field",
+          "value": "{\n  program_id: parent.aleo,\n  function_name: main,\n  arguments: [\n    {\n      program_id: child.aleo,\n      function_name: put,\n      arguments: [\n        3u8\n      ]\n    }\n  \n  ]\n}"
+        }
+      ],
+      "tpk": "2753374030312161871450361392031928722826287503339781494984117079966387459367group",
+      "tcm": "6809153655920260121602585521825097414660559397692049432875352307494719388413field",
+      "scm": "7473951525490561254990631822515526281415762788185587230110351869701223720015field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+
