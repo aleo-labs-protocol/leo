@@ -1,0 +1,67 @@
+program smod_vec.aleo;
+
+struct Optional__3aph2JMPtnA:
+    is_some as boolean;
+    val as u8;
+
+mapping v__:
+    key as u32.public;
+    value as u8.public;
+
+mapping v__len__:
+    key as boolean.public;
+    value as u32.public;
+
+function main:
+    input r0 as u8.private;
+    async main r0 into r1;
+    output r1 as smod_vec.aleo/main.future;
+
+finalize main:
+    input r0 as u8.public;
+    get.or_use v__len__[false] 0u32 into r1;
+    add r1 1u32 into r2;
+    set r2 into v__len__[false];
+    set r0 into v__[r1];
+    get.or_use v__len__[false] 0u32 into r3;
+    assert.eq r3 1u32;
+    get.or_use v__len__[false] 0u32 into r4;
+    lt 0u32 r4 into r5;
+    get.or_use v__[0u32] 0u8 into r6;
+    ternary r5 r6 0u8 into r7;
+    cast r5 r7 into r8 as Optional__3aph2JMPtnA;
+    assert.eq r8.is_some true;
+    assert.eq r8.val r0;
+
+constructor:
+    assert.eq edition 0u16;
+verified: true
+status: accepted
+{
+  "transitions": [
+    {
+      "id": "au13ngycdmffane95m5vmjp5yatts36g6ft83el2yv9ytfv58gxtsqqwqasrx",
+      "program": "smod_vec.aleo",
+      "function": "main",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "6665310688226411039441631600552473299837204509830759600019617447527853541163field",
+          "value": "ciphertext1qyqvasml8zh9euzrfcz8ku5j9razrdsfv4nxr5lswdr3s3ez2fhc7rcvh72xm"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "2191123321380412037035383131628177656157543166612599404347320279574780420893field",
+          "value": "{\n  program_id: smod_vec.aleo,\n  function_name: main,\n  arguments: [\n    3u8\n  ]\n}"
+        }
+      ],
+      "tpk": "59517101639069244690218806718172759817774084448733030979634609300207556343group",
+      "tcm": "3439287105411081472002244584104526469221102650797619533190690523741340896533field",
+      "scm": "1816974850713937437026517823493448391070390307098007095178907976258948759676field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+
