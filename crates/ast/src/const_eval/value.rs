@@ -540,7 +540,16 @@ impl Value {
     }
 
     pub fn cast(&self, ty: &TypeKind) -> Option<Self> {
-        let literal_ty = match ty {
+        let literal_ty = Self::cast_literal_type(ty)?;
+        let literal: &SvmLiteral = self.try_as_ref()?;
+
+        Some(literal.cast(literal_ty).ok()?.into())
+    }
+
+    /// The literal type a compile-time cast to `ty` evaluates to, or `None` if `cast` does not
+    /// evaluate casts to `ty` (for example `dyn record`).
+    pub fn cast_literal_type(ty: &TypeKind) -> Option<LiteralType> {
+        Some(match ty {
             TypeKind::Address => LiteralType::Address,
             TypeKind::Boolean => LiteralType::Boolean,
             TypeKind::Field => LiteralType::Field,
@@ -559,11 +568,7 @@ impl Value {
             TypeKind::Signature => LiteralType::Signature,
             TypeKind::String => LiteralType::String,
             _ => return None,
-        };
-
-        let literal: &SvmLiteral = self.try_as_ref()?;
-
-        Some(literal.cast(literal_ty).ok()?.into())
+        })
     }
 
     pub fn cast_lossy(&self, ty: &LiteralType) -> Option<Self> {
