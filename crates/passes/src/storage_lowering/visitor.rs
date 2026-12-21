@@ -54,7 +54,9 @@ impl StorageLoweringVisitor<'_> {
             let ident = Identifier::new(sym, self.state.node_builder.next_id());
             let mut p = Path::from(ident);
 
-            if let Some(program) = path.user_program().filter(|p| p.as_symbol() != self.program) {
+            // Keep the program qualifier even for the current program: a module can name its
+            // program's storage only through it, as with a mapping.
+            if let Some(program) = path.user_program() {
                 p = p.with_user_program(*program);
             }
 
@@ -488,10 +490,9 @@ impl StorageLoweringVisitor<'_> {
 
                     let mut base_path = Path::from(mapping_ident);
 
-                    // Attach user program only if it's present and different from current
-                    if let Some(user_program) = path.user_program()
-                        && user_program.as_symbol() != self.program
-                    {
+                    // Keep the program qualifier even for the current program: a module can name
+                    // its program's storage only through it, as with a mapping.
+                    if let Some(user_program) = path.user_program() {
                         base_path = base_path.with_user_program(*user_program);
                     }
 
