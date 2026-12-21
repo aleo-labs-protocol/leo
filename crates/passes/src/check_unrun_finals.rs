@@ -24,13 +24,16 @@
 //! The check runs once loop unrolling has finished, so a call in a loop that is unrolled away is
 //! not counted, and it looks at calls rather than bindings, so a call whose `Final` is discarded
 //! (`other.aleo::f(x);`) is counted as well. Final blocks have been lifted into `Finalize`
-//! functions by then, so an entry point has one if it calls a `Finalize` function.
+//! functions by then, so an entry point has one if it calls a `Finalize` function. Local
+//! dependencies compiled from source are checked as well.
 
 use crate::{CompilerState, Pass};
 
 use leo_ast::*;
 use leo_errors::Result;
 use leo_span::{Span, Symbol};
+
+use indexmap::IndexSet;
 
 pub struct CheckUnrunFinals;
 
@@ -41,10 +44,18 @@ impl Pass for CheckUnrunFinals {
     const NAME: &'static str = "CheckUnrunFinals";
 
     fn do_pass(_: Self::Input, state: &mut CompilerState) -> Result<Self::Output> {
-        let mut unrun = Vec::new();
+        // An unrolled loop repeats a call with the same span, so each call is reported once.
+        let mut unrun = IndexSet::new();
 
         if let Ast::Program(program) = &state.ast {
-            for scope in program.program_scopes.values() {
+            // Local dependencies compiled from source are stubs, and are checked too.
+            let dependencies = program.stubs.values().filter_map(|stub| match stub {
+                Stub::FromLeo { program, .. } => Some(program),
+                _ => None,
+            });
+            let scopes =
+                std::iter::once(program).chain(dependencies).flat_map(|program| program.program_scopes.values());
+            for scope in scopes {
                 let program_name = scope.program_id.as_symbol();
                 for (_, function) in &scope.functions {
                     if function.variant != Variant::EntryPoint {

@@ -39,9 +39,9 @@ program parent.aleo {
         child.aleo::put(k);
     }
 
-    // A loop that unrolls to one iteration still makes the call.
+    // A loop that unrolls to three iterations makes the call three times. It is reported once.
     fn in_loop(k: u8) {
-        for i: u8 in 0u8..1u8 {
+        for i: u8 in 0u8..3u8 {
             let (x, f): (u8, Final) = child.aleo::put(k + i);
         }
     }

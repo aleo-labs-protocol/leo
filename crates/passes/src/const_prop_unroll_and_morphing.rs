@@ -82,10 +82,6 @@ impl Pass for ConstPropUnrollAndMorphing {
                 // loop unrolling, and monomorphization have fully converged.
                 CheckInterfaces::do_pass((), state)?;
 
-                // A `Final` from an external call needs a final block to run it. Check this only now, so a call
-                // in a loop that unrolls to nothing is not counted.
-                CheckUnrunFinals::do_pass((), state)?;
-
                 // See if we have any errors.
                 if let Some(not_evaluated_span) = const_prop_output.const_not_evaluated {
                     return Err(compiler_error_fns::const_not_evaluated(not_evaluated_span).into());
@@ -148,6 +144,10 @@ impl Pass for ConstPropUnrollAndMorphing {
                 if let Some(not_unrolled_span) = loop_unroll_output.loop_not_unrolled {
                     return Err(compiler_error_fns::loop_bounds_not_evaluated(not_unrolled_span).into());
                 }
+
+                // A `Final` from an external call needs a final block to run it. Check this only once loops are
+                // unrolled, so a call in a loop that unrolls to nothing is not counted, and after the errors above.
+                CheckUnrunFinals::do_pass((), state)?;
 
                 // Keep historical bytecode declarations only after generic argument resolution is complete.
                 state.legacy_interface_structs = legacy_interface_structs;

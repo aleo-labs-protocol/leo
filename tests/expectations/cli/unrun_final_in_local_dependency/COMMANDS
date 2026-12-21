@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+
+# `parent` is a local dependency compiled from source. Its entry point gets a `Final` from
+# `child.aleo::put` but has no final block to run it, so the build fails with a Leo error.
+
+LEO_BIN=${1}
+
+cd grandparent || exit 1
+${LEO_BIN} build
