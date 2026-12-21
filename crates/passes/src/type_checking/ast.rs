@@ -49,6 +49,22 @@ pub enum AssignTargetKind {
     Err,
 }
 
+/// Check literal bounds without waiting for constant propagation or loop unrolling.
+fn has_nonempty_literal_range(input: &IterationStatement) -> bool {
+    fn bound(expr: &Expression) -> Option<i128> {
+        let Expression::Literal(literal) = expr else { return None };
+        let (LiteralVariant::Integer(_, text) | LiteralVariant::Unsuffixed(text)) = &literal.variant else {
+            return None;
+        };
+        i128::from_str_by_radix(&text.replace('_', "")).ok()
+    }
+
+    match (bound(&input.start), bound(&input.stop)) {
+        (Some(start), Some(stop)) => start < stop || (input.inclusive && start == stop),
+        _ => false,
+    }
+}
+
 impl TypeCheckingVisitor<'_> {
     /// Returns information about an expression when used as the LHS of an assignment.
     ///
@@ -2625,6 +2641,7 @@ impl AstVisitor for TypeCheckingVisitor<'_> {
             let prior_has_return = core::mem::take(&mut slf.scope_state.has_return);
             let prior_has_finalize = core::mem::take(&mut slf.scope_state.has_called_finalize);
             let prior_conditional_return = slf.scope_state.has_conditional_return;
+            let prior_future_count = slf.scope_state.futures.len();
 
             slf.visit_block(&input.block);
 
@@ -2642,8 +2659,13 @@ impl AstVisitor for TypeCheckingVisitor<'_> {
 
             slf.scope_state.has_return = prior_has_return;
             slf.scope_state.has_called_finalize = prior_has_finalize;
-            // A loop can have zero iterations. Type checking after unrolling sees the returns that remain.
             slf.scope_state.has_conditional_return = prior_conditional_return;
+
+            // The language server stops before unrolling. Keep its diagnostic when the loop
+            // must run. Otherwise, type checking after unrolling sees the surviving bindings.
+            if slf.scope_state.futures.len() > prior_future_count && !has_nonempty_literal_range(input) {
+                slf.scope_state.futures.truncate(prior_future_count);
+            }
         });
     }
 

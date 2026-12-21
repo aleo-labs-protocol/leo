@@ -1375,6 +1375,44 @@ mod tests {
 
     use indexmap::IndexMap;
 
+    #[test]
+    fn frontend_reports_unconsumed_final_in_nonempty_loop() {
+        create_session_if_not_set_then(|_| {
+            let (child_source, parent_source) = include_str!("../../../tests/tests/execution/final_in_empty_loop.leo")
+                .split_once(crate::test_utils::PROGRAM_DELIMITER)
+                .unwrap();
+            for (range, expect_error) in [
+                ("0u8..1u8", true),
+                ("0u8..0u8", false),
+                ("1u8..=1u8", true),
+                ("2u8..=1u8", false),
+                ("0..1", true),
+                ("0u8..EXTRA", false),
+            ] {
+                let emitter = BufferEmitter::new();
+                let handler = Handler::new(emitter.clone());
+                let node_builder = Rc::new(NodeBuilder::default());
+                let (child, name) =
+                    crate::test_utils::parse_program(child_source, &handler, &node_builder, IndexMap::new()).unwrap();
+                let imports = IndexMap::from([(Symbol::intern(&name), child.into())]);
+                let mut compiler =
+                    Compiler::new(None, false, handler, node_builder, None, imports, NetworkName::TestnetV0);
+                let mut source = InMemoryFileSource::new();
+                source.set(PathBuf::from("/project/src/main.leo"), parent_source.replace("0u8..EXTRA", range));
+
+                // The language server stops before loop unrolling.
+                let result = compiler.analyze_frontend_from_directory_with_file_source(
+                    "/project/src/main.leo",
+                    "/project/src",
+                    &source,
+                );
+                let errors = emitter.extract_errs().to_string();
+                assert_eq!(result.is_err(), expect_error, "{range}: {errors}");
+                assert_eq!(errors.contains("ETYC0372104"), expect_error, "{range}: {errors}");
+            }
+        });
+    }
+
     /// Verifies library parsing can read every source file from an in-memory source.
     #[test]
     fn parse_library_from_directory_in_memory() {
