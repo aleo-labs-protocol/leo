@@ -227,11 +227,11 @@ impl AstReconstructor for MonomorphizationVisitor<'_> {
                 .zip_eq(&evaluated_const_args)
                 .collect();
 
-            // Function to replace identifier expressions with their corresponding const argument or keep them unchanged.
+            // A global path like `limits::N` can share its last identifier with a const parameter.
             let replace_identifier = |expr: &Expression| match expr {
-                Expression::Path(path) => const_param_map
-                    .get(&path.identifier().name)
-                    .map_or(Expression::Path(path.clone()), |&expr| expr.clone()),
+                Expression::Path(path) if path.is_local() => {
+                    const_param_map.get(&path.identifier().name).copied().unwrap_or(expr).clone()
+                }
                 _ => expr.clone(),
             };
 
