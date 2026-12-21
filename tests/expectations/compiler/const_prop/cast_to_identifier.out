@@ -1,0 +1,7 @@
+program test.aleo;
+
+function main:
+    output 'a' as identifier.private;
+
+constructor:
+    assert.eq edition 0u16;

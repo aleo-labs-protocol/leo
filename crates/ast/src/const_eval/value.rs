@@ -554,6 +554,7 @@ impl Value {
             TypeKind::Boolean => LiteralType::Boolean,
             TypeKind::Field => LiteralType::Field,
             TypeKind::Group => LiteralType::Group,
+            TypeKind::Identifier => LiteralType::Identifier,
             TypeKind::Integer(IntegerType::U8) => LiteralType::U8,
             TypeKind::Integer(IntegerType::U16) => LiteralType::U16,
             TypeKind::Integer(IntegerType::U32) => LiteralType::U32,
