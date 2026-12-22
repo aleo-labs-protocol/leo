@@ -380,9 +380,9 @@ pub fn prune_non_interface_types(program: &mut abi::Program) {
     let program_name = &program.program;
     collect_public_type_references(program, &mut used_types);
 
-    // Collect transitive dependencies from structs and records.
-    collect_transitive_from_structs(&program.structs, program_name, &mut used_types);
+    // Record fields can reference structs, so collect those roots before walking nested structs.
     collect_transitive_from_records(&program.records, program_name, &mut used_types);
+    collect_transitive_from_structs(&program.structs, program_name, &mut used_types);
 
     program.structs.retain(|s| used_types.contains(&s.path));
     program.records.retain(|r| used_types.contains(&r.path));
