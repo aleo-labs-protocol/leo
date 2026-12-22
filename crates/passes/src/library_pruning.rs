@@ -19,7 +19,8 @@
 //! `std` is injected into every program as a `FromLibrary` stub, so otherwise every compile drags
 //! all ~6,000 of its functions through the backend before dead-code elimination discards the
 //! unused ones. This pass removes library functions not transitively reachable from any
-//! non-library function, using the call graph that type checking just built.
+//! non-library function, using the call graph that type checking just built. Libraries that declare
+//! constants are kept whole, so everything their functions call is kept too.
 //!
 //! This complements [`crate::DeadCodeEliminating`], which drops uncalled functions within a
 //! program but is a no-op for libraries; library stubs are pruned here instead.
@@ -28,6 +29,7 @@ use crate::{CompilerState, Pass};
 
 use leo_ast::{Ast, Library, Location, Stub};
 use leo_errors::Result;
+use leo_span::Symbol;
 
 use indexmap::IndexSet;
 
@@ -44,19 +46,32 @@ impl Pass for LibraryPruning {
         // This pass runs in the program backend, which a library build skips (frontend only, no
         // bytecode), so it never sees an `Ast::Library`. The guard skips programs that import no
         // library (e.g. `no_std`); otherwise every `FromLibrary` stub below is pruned, std included.
-        let has_library_stub = matches!(&state.ast, Ast::Program(p)
-            if p.stubs.values().any(|s| matches!(s, Stub::FromLibrary { .. })));
-        if !has_library_stub {
+        let Ast::Program(program) = &state.ast else { return Ok(()) };
+        if !program.stubs.values().any(|s| matches!(s, Stub::FromLibrary { .. })) {
             return Ok(());
         }
 
+        // Libraries that declare constants are not pruned.
+        // A standalone ABI has no executable roots. Its interface types only need declarations.
+        let kept_libraries: IndexSet<Symbol> = program
+            .stubs
+            .values()
+            .filter_map(|stub| match stub {
+                Stub::FromLibrary { library, .. } if !program.program_scopes.is_empty() && has_consts(library) => {
+                    Some(library.name)
+                }
+                _ => None,
+            })
+            .collect();
+
         // Reachability via a single multi-source traversal from every non-library function. Every
         // non-library function is a root, not just entry points, so a library function called from
-        // any imported program survives even when the caller is itself unreachable.
+        // any imported program survives even when the caller is itself unreachable. Functions of kept
+        // libraries are roots as well, since they stay in the AST whether or not they are called.
         let mut reachable: IndexSet<Location> = IndexSet::new();
         let mut queue: Vec<Location> = Vec::new();
         for node in state.call_graph.nodes() {
-            if !state.symbol_table.is_library(node.program) {
+            if !state.symbol_table.is_library(node.program) || kept_libraries.contains(&node.program) {
                 queue.extend(state.call_graph.neighbors(node).cloned());
             }
         }
@@ -68,19 +83,20 @@ impl Pass for LibraryPruning {
 
         let Ast::Program(program) = &mut state.ast else { unreachable!("checked above") };
         for stub in program.stubs.values_mut() {
-            if let Stub::FromLibrary { library, .. } = stub {
-                // A standalone ABI has no executable roots. Its interface types only need declarations.
-                if !program.program_scopes.is_empty()
-                    && (!library.consts.is_empty() || library.modules.values().any(|m| !m.consts.is_empty()))
-                {
-                    continue;
-                }
+            if let Stub::FromLibrary { library, .. } = stub
+                && !kept_libraries.contains(&library.name)
+            {
                 prune_library(library, &reachable);
             }
         }
 
         Ok(())
     }
+}
+
+/// Whether `library` or any of its submodules declares a constant.
+fn has_consts(library: &Library) -> bool {
+    !library.consts.is_empty() || library.modules.values().any(|m| !m.consts.is_empty())
 }
 
 /// Removes functions not in `reachable` from `library` and its submodules. Structs, consts, and
