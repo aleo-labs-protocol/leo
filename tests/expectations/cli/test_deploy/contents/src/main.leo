@@ -6,7 +6,7 @@ program some_sample_leo_program.aleo {
     }
 
     fn main(public a: u32, b: u32) -> u32 {
-        let c: u32 = a + b;
+        let c: u32 = a.add_wrapped(b);
         return c;
     }
 

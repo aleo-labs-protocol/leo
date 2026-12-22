@@ -283,35 +283,16 @@ pub fn get_consensus_version_from_height(seek_height: u32, heights: &[u32]) -> R
 
 // A helper to convert an index to a consensus version.
 pub fn number_to_consensus_version(index: usize) -> Result<ConsensusVersion> {
-    match index {
-        1 => Ok(ConsensusVersion::V1),
-        2 => Ok(ConsensusVersion::V2),
-        3 => Ok(ConsensusVersion::V3),
-        4 => Ok(ConsensusVersion::V4),
-        5 => Ok(ConsensusVersion::V5),
-        6 => Ok(ConsensusVersion::V6),
-        7 => Ok(ConsensusVersion::V7),
-        8 => Ok(ConsensusVersion::V8),
-        9 => Ok(ConsensusVersion::V9),
-        10 => Ok(ConsensusVersion::V10),
-        11 => Ok(ConsensusVersion::V11),
-        12 => Ok(ConsensusVersion::V12),
-        13 => Ok(ConsensusVersion::V13),
-        14 => Ok(ConsensusVersion::V14),
-        15 => Ok(ConsensusVersion::V15),
-        16 => Ok(ConsensusVersion::V16),
-        17 => Ok(ConsensusVersion::V17),
-        18 => Ok(ConsensusVersion::V18),
-        19 => Ok(ConsensusVersion::V19),
-        20 => Ok(ConsensusVersion::V20),
-        21 => Ok(ConsensusVersion::V21),
-        22 => Ok(ConsensusVersion::V22),
-        23 => Ok(ConsensusVersion::V23),
-        _ => Err(crate::errors::custom(format!(
-            "Invalid consensus version: {index}. You may need to update Leo to support this version."
-        ))
-        .into()),
-    }
+    index
+        .checked_sub(1)
+        .and_then(|offset| TEST_CONSENSUS_VERSION_HEIGHTS.get(offset))
+        .map(|&(version, _)| version)
+        .ok_or_else(|| {
+            crate::errors::custom(format!(
+                "Invalid consensus version: {index}. You may need to update Leo to support this version."
+            ))
+            .into()
+        })
 }
 
 /// Get the consensus heights for the current network.
@@ -439,15 +420,8 @@ mod test {
 
     #[test]
     fn test_latest_consensus_version() {
-        assert_eq!(ConsensusVersion::latest(), ConsensusVersion::V23); // If this fails, update the test and any code that matches on `ConsensusVersion`.
         let context = super::Context::new(None, None, false, None).expect("Test context must be valid");
-        for version in [
-            ConsensusVersion::V19,
-            ConsensusVersion::V20,
-            ConsensusVersion::V21,
-            ConsensusVersion::V22,
-            ConsensusVersion::V23,
-        ] {
+        for (version, _) in super::TEST_CONSENSUS_VERSION_HEIGHTS {
             assert_eq!(super::number_to_consensus_version(version as usize).expect("Valid version"), version);
             assert_eq!(
                 super::get_consensus_version(
@@ -462,7 +436,8 @@ mod test {
                 version
             );
         }
-        assert!(super::number_to_consensus_version(24).is_err());
+        assert!(super::number_to_consensus_version(0).is_err());
+        assert!(super::number_to_consensus_version(ConsensusVersion::latest() as usize + 1).is_err());
     }
 
     #[test]

@@ -29,15 +29,15 @@
 🔑 Synthesized keys for test_json_program.aleo/main (edition 1)
 ℹ️ Circuit Information:
     - Public Inputs: 16
-    - Variables: 17276
-    - Constraints: 12927
-    - Non-Zero Entries in A: 32191
-    - Non-Zero Entries in B: 46449
-    - Non-Zero Entries in C: 16949
+    - Variables: 17277
+    - Constraints: 12928
+    - Non-Zero Entries in A: 32193
+    - Non-Zero Entries in B: 46450
+    - Non-Zero Entries in C: 16950
     - Circuit ID: XXXXXX
 
 
-📢 Using the following consensus heights: 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22
+📢 Using the following consensus heights: 0,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27
   To override, pass in `--consensus-heights` or override the environment variable `CONSENSUS_VERSION_HEIGHTS`.
 
 Attempting to determine the consensus version from the latest block height at http://localhost:3030...
@@ -49,7 +49,7 @@ Attempting to determine the consensus version from the latest block height at ht
   Address:            aleo1s3ws5tra87fjycnjrws...
   Endpoint:           http://localhost:3030
   Network:            testnet
-  Consensus Version:  23
+  Consensus Version:  24
 
 📦 Deployment Tasks:
   • test_json_program.aleo  │ priority fee: 0  │ fee record: no (public fee)
@@ -77,18 +77,18 @@ Once it is deployed, it CANNOT be changed.
 📊 Deployment Summary for test_json_program.aleo
 ──────────────────────────────────────────────
   Program Size:         0.37 KB / 2000.00 KB
-  Total Variables:      17,276
-  Total Constraints:    12,927
+  Total Variables:      17,277
+  Total Constraints:    12,928
   Max Variables:        XXXXXX
   Max Constraints:      XXXXXX
 
 💰 Cost Breakdown (credits)
   Transaction Storage:  0.956000
-  Program Synthesis:    0.030203
+  Program Synthesis:    0.030205
   Namespace:            1.000000
   Constructor:          0.010440
   Priority Fee:         0.000000
-  Total Fee:            1.996643
+  Total Fee:            1.996645
   Function 'main'
     Total Execution Cost:   0.001328
     |- Storage Cost:        0.001328
@@ -110,7 +110,7 @@ Transaction accepted.
 ✅ Deployment confirmed!
 
 
-📢 Using the following consensus heights: 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22
+📢 Using the following consensus heights: 0,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27
   To override, pass in `--consensus-heights` or override the environment variable `CONSENSUS_VERSION_HEIGHTS`.
 
 Attempting to determine the consensus version from the latest block height at http://localhost:3030...
@@ -126,7 +126,7 @@ Attempting to determine the consensus version from the latest block height at ht
   Address:            aleo1s3ws5tra87fjycnjrwsjcrnw2qxr8jfqqdugnf0xzqqw29q9m5pqem2u4t
   Endpoint:           http://localhost:3030
   Network:            testnet
-  Consensus Version:  23
+  Consensus Version:  24
 
 🎯 Execution Target:
   Program:        test_json_program.aleo
@@ -186,7 +186,7 @@ mapping expected_checksum:
 function main:
     input r0 as u32.public;
     input r1 as u32.private;
-    add r0 r1 into r2;
+    add.w r0 r1 into r2;
     output r2 as u32.private;
 
 constructor:
@@ -198,7 +198,7 @@ constructor:
 
 
 
-📢 Using the following consensus heights: 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22
+📢 Using the following consensus heights: 0,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27
   To override, pass in `--consensus-heights` or override the environment variable `CONSENSUS_VERSION_HEIGHTS`.
 
 Attempting to determine the consensus version from the latest block height at http://localhost:3030...
@@ -210,7 +210,7 @@ Attempting to determine the consensus version from the latest block height at ht
   Address:            aleo1s3ws5tra87fjycnjrws...
   Endpoint:           http://localhost:3030
   Network:            testnet
-  Consensus Version:  23
+  Consensus Version:  24
 
 📦 Deployment Tasks:
   • test_json_program.aleo  │ priority fee: 0  │ fee record: no (public fee)
@@ -223,6 +223,7 @@ Attempting to determine the consensus version from the latest block height at ht
 
 Loaded the following programs into the VM:
  - credits.aleo (default)
+ - aleo_protocol_controls.aleo (edition 0)
  - test_json_program.aleo (edition 0)
 
 📦 Creating deployment transaction for 'test_json_program.aleo'...
@@ -231,18 +232,18 @@ Loaded the following programs into the VM:
 📊 Deployment Summary for test_json_program.aleo
 ──────────────────────────────────────────────
   Program Size:         0.37 KB / 2000.00 KB
-  Total Variables:      17,276
-  Total Constraints:    12,927
+  Total Variables:      17,277
+  Total Constraints:    12,928
   Max Variables:        XXXXXX
   Max Constraints:      XXXXXX
 
 💰 Cost Breakdown (credits)
   Transaction Storage:  0.956000
-  Program Synthesis:    0.030203
+  Program Synthesis:    0.030205
   Namespace:            1.000000
   Constructor:          0.010440
   Priority Fee:         0.000000
-  Total Fee:            1.996643
+  Total Fee:            1.996645
   Function 'main'
     Total Execution Cost:   0.001328
     |- Storage Cost:        0.001328

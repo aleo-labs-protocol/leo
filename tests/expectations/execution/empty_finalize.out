@@ -16,26 +16,26 @@ status: accepted
 {
   "transitions": [
     {
-      "id": "au1ps2qzjfqrmvd4mqwg60q96tuq6zengd69aew56vxytdmne4u0sys55x23f",
+      "id": "au1amx5yzjyt9qjgfvr4xdws570weegsf7vxxqenvptx37lrh7slcrq7afnhr",
       "program": "empty_finalize.aleo",
       "function": "e1",
       "inputs": [
         {
           "type": "private",
-          "id": "941982087029153764154943393674140568402787243355732664406349211347820742655field",
-          "value": "ciphertext1qyqv3v2lhajvcvyw333aez3rwfumehzd2s5tsszxxs3mnzdurmqpcqclz9ya7"
+          "id": "7098981944459150402917981623436481645818594284952251796248246431203843019056field",
+          "value": "ciphertext1qyqgu7avkr7nr2wn62ug2206lwhp9fn9rla2pq7saxweznynus26jrqf25gy9"
         }
       ],
       "outputs": [
         {
           "type": "future",
-          "id": "5228663967935861012704208597485625066250636180872982164239983903098727121000field",
+          "id": "7536099534913657536747006118287962852867917852454661443492304139929065709434field",
           "value": "{\n  program_id: empty_finalize.aleo,\n  function_name: e1,\n  arguments: [\n    true\n  ]\n}"
         }
       ],
-      "tpk": "3811074406629195954216059258215016032066184686861363185500676760218779416498group",
-      "tcm": "6886197679150910388368478086181380511165935873670840113535207302699880267990field",
-      "scm": "1270158785637487336977754655249857752205648006747743252994007286010283855013field"
+      "tpk": "2539723352792570043211518701926645451371445279165962494815465067025903451664group",
+      "tcm": "4299638873930422060771500187785203463367822431219746581845998615052673874152field",
+      "scm": "1227040385037187052879292726612263951045052765727839501124737481997153290872field"
     }
   ],
   "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
