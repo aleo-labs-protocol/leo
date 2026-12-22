@@ -1,0 +1,25 @@
+program dyn_record_const_cast.aleo;
+
+record R:
+    owner as address.private;
+    k as u8.private;
+
+function constant_fields:
+    cast aleo1rhgdu77hgyqd3xjj8ucu3jj9r2krwz6mnzyd80gncr5fxcwlh5rsvzp9px 1u8 into r0 as R.record;
+    cast r0 into r1 as dynamic.record;
+    get.record.dynamic r1.k into r2 as u8;
+    output r2 as u8.private;
+
+function mixed_fields:
+    input r0 as u8.private;
+    cast aleo1rhgdu77hgyqd3xjj8ucu3jj9r2krwz6mnzyd80gncr5fxcwlh5rsvzp9px r0 into r1 as R.record;
+    cast r1 into r2 as dynamic.record;
+    get.record.dynamic r2.k into r3 as u8;
+    output r3 as u8.private;
+
+constructor:
+    assert.eq edition 0u16;
+status: success
+output: 1u8
+status: success
+output: 3u8

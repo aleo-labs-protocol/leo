@@ -55,7 +55,7 @@ Aleo instruction support for Sublime's LSP plugin is provided through a language
 
 #### Install
 
-1. Install [LSP](https://packagecontrol.io/packages/LSP) and [LSP-leo](https://packagecontrol.io/packages/LSP-leo) from Package Control.
+1. Install [LSP](https://packages.sublimetext.com/packages/LSP) and [LSP-leo](https://packages.sublimetext.com/packages/LSP-leo) from Package Control.
 2. Restart Sublime.
 
 #### Usage

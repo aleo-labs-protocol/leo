@@ -373,7 +373,9 @@ impl AstReconstructor for ConstPropagationVisitor<'_> {
             if let Some(cast_value) = value.cast(input.type_.kind()) {
                 let expr = self.value_to_expression(&cast_value, span, id).expect(VALUE_ERROR);
                 return (expr, Some(cast_value));
-            } else {
+            } else if Value::cast_literal_type(input.type_.kind()).is_some() {
+                // Only report a failing cast for target types that `Value::cast` evaluates.
+                // Otherwise (for example a record cast to `dyn record`) keep the cast in place.
                 self.emit_err(static_analyzer::compile_time_cast(value, input.type_.kind(), span));
             }
         }

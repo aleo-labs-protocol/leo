@@ -1,0 +1,7 @@
+[ESAZ0374008] Error: compile-time cast `0field as identifier` would fail
+   ╭─[ compiler-test:4:16 ]
+   │
+ 4 │         return 0field as identifier;
+   │ 
+   │ Help: The constant `0field` does not fit into `identifier`. Choose a value within the target type's range, or pick a wider target type.
+───╯
