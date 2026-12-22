@@ -14,7 +14,7 @@
 // You should have received a copy of the GNU General Public License
 // along with the Leo library. If not, see <https://www.gnu.org/licenses/>.
 
-//! Unit tests for [`crate::compatibility::check_compatibility`].
+//! Tests for ABI pruning and compatibility.
 
 use crate::compatibility::check_compatibility;
 
@@ -99,6 +99,33 @@ fn struct_ref(path: &str, program: &str) -> Plaintext {
 /// A function input that is a record `path` defined in `program`.
 fn record_input(path: &str, program: &str) -> FunctionInput {
     FunctionInput::Record(RecordRef { path: vec![path.into()], program: Some(program.into()) })
+}
+
+#[test]
+fn pruning_keeps_nested_structs_used_by_a_public_record() {
+    let name = "example.aleo";
+    let ticket = RecordRef { path: vec!["Ticket".into()], program: Some(name.into()) };
+    let mut abi = program(name, vec![func("mint", vec![], vec![FunctionOutput::Record(ticket)])]);
+    abi.records.push(Record {
+        path: vec!["Ticket".into()],
+        fields: vec![RecordField { name: "info".into(), ty: struct_ref("Outer", name), mode: Mode::Private }],
+    });
+    let make_struct = |name: &str, ty| abi::Struct {
+        path: vec![name.into()],
+        fields: vec![abi::StructField { name: "data".into(), ty }],
+    };
+    abi.structs = vec![
+        make_struct("Inner", u32t()),
+        make_struct("Outer", struct_ref("Inner", name)),
+        make_struct("Unused", u64t()),
+    ];
+
+    crate::prune_non_interface_types(&mut abi);
+
+    assert_eq!(abi.records.len(), 1);
+    assert_eq!(abi.structs.len(), 2);
+    assert_eq!(abi.structs[0].path, ["Inner"]);
+    assert_eq!(abi.structs[1].path, ["Outer"]);
 }
 
 #[test]
