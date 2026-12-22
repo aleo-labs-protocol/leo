@@ -14,11 +14,14 @@
 // You should have received a copy of the GNU General Public License
 // along with the Leo library. If not, see <https://www.gnu.org/licenses/>.
 
+use std::collections::HashMap;
+
 use crate::{errors::static_analyzer, expression_can_be_discarded};
 use leo_ast::{
     const_eval::{self, Value},
     *,
 };
+use leo_span::sym;
 
 use super::ConstPropagationVisitor;
 
@@ -106,10 +109,28 @@ impl AstReconstructor for ConstPropagationVisitor<'_> {
 
         // A struct update (`..base`) only lists a subset of fields, so it can't fold to a const struct.
         if input.base.is_none() && values.len() == input.members.len() && input.const_arguments.is_empty() {
-            let value = Value::make_struct(
-                input.members.iter().map(|mem| mem.identifier.name).zip(values),
-                input.path.expect_global_location().clone(),
-            );
+            let location = input.path.expect_global_location();
+            let definition = self
+                .state
+                .symbol_table
+                .lookup_record(self.program, location)
+                .or_else(|| self.state.symbol_table.lookup_struct(self.program, location))
+                .expect("Type checking guarantees this definition exists.");
+
+            let mut values_by_name: HashMap<_, _> =
+                input.members.iter().map(|member| member.identifier.name).zip(values).collect();
+
+            // Use declaration order, with the owner first for records, as SSA does.
+            let members = definition
+                .members
+                .iter()
+                .map(|member| member.identifier.name)
+                .filter(|&name| !definition.is_record || name != sym::owner);
+            let ordered = definition.is_record.then_some(sym::owner).into_iter().chain(members).map(|name| {
+                let value = values_by_name.remove(&name).expect("Type checking guarantees this field is initialized.");
+                (name, value)
+            });
+            let value = Value::make_struct(ordered, location.clone());
             (input.into(), Some(value))
         } else {
             (input.into(), None)
