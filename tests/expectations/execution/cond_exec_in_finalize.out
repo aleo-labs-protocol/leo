@@ -25,42 +25,7 @@ status: accepted
 {
   "transitions": [
     {
-      "id": "au1ez64y9k6ddgyyewumz500ymhg3elqcqta7eqr5tp64aydl4zpcgq32cpt3",
-      "program": "cond_exec_in_finalize.aleo",
-      "function": "f",
-      "inputs": [
-        {
-          "type": "private",
-          "id": "8238738920871177756263174477112292744700126161847688616028740942972905858713field",
-          "value": "ciphertext1qyq8k5csxh0xzux4ajgrmrpm22wqtv423agj7cfde4h98enp793fgqst53e8e"
-        },
-        {
-          "type": "private",
-          "id": "1003073177347315006731342353915832995950719033021536449723579837845875022946field",
-          "value": "ciphertext1qyq26kqrsmn35kdluy8jdhxgjht4nawxdhvfppsavr6x4q2gelzsjqgwgjqyx"
-        }
-      ],
-      "outputs": [
-        {
-          "type": "future",
-          "id": "6497702010800950269163817223209715421608591776311670193227407261886447772292field",
-          "value": "{\n  program_id: cond_exec_in_finalize.aleo,\n  function_name: f,\n  arguments: [\n    1u64,\n    0u64\n  ]\n}"
-        }
-      ],
-      "tpk": "4435182414136183130262225239916202916754973933386625330210643288715243337617group",
-      "tcm": "850142209754567944166319722250339409916042600529796761178314418357457776240field",
-      "scm": "6880818639492575671344261738303779886148232533224264415621330306086981058639field"
-    }
-  ],
-  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
-}
-
-verified: true
-status: accepted
-{
-  "transitions": [
-    {
-      "id": "au1jethpvffu79tajjwwhurwjaw5frys6vj7kcrnutelf922r0nhupsfxfd5d",
+      "id": "au1aaqxrfj60v32auymhp6duatlgsvrt48fzum50vekahp3fcv8eurqdd5gx4",
       "program": "cond_exec_in_finalize.aleo",
       "function": "f",
       "inputs": [
@@ -71,15 +36,15 @@ status: accepted
         },
         {
           "type": "private",
-          "id": "4503697268834672426574646046557644080913949748704833207116686418630767009785field",
-          "value": "ciphertext1qyqpafj8u8nmew58mfw6r3eq26sj7raa5d5xgq93nyg3mpwkt4fskzgg0kwqx"
+          "id": "2651563017078368665657029934573680139288261603968541216385203941310494956274field",
+          "value": "ciphertext1qyqpafj8mhnmew58mfw6r3eq26sj7raa5d5xgq93nyg3mpwkt4fskzgrf8c06"
         }
       ],
       "outputs": [
         {
           "type": "future",
-          "id": "485319907792404823353400340193858781824717601127552353074814603950424803169field",
-          "value": "{\n  program_id: cond_exec_in_finalize.aleo,\n  function_name: f,\n  arguments: [\n    1u64,\n    1u64\n  ]\n}"
+          "id": "1056596370474778712370767620193803758101699056524823122168943397449176594991field",
+          "value": "{\n  program_id: cond_exec_in_finalize.aleo,\n  function_name: f,\n  arguments: [\n    1u64,\n    0u64\n  ]\n}"
         }
       ],
       "tpk": "2522887999940374826698654126645535027810075514268095352773581615775304946572group",
@@ -91,11 +56,11 @@ status: accepted
 }
 
 verified: true
-status: rejected
+status: accepted
 {
   "transitions": [
     {
-      "id": "au1usm7hzzqfrl9nr6lpwnfk4wwkxxvpwkqjegy3wsg8veqr5e0lupqspxh8x",
+      "id": "au1sa08vdxncsllm2h5jgphahxwdv7th24zjhlzkupy8yhkhlqzpczs8phxx3",
       "program": "cond_exec_in_finalize.aleo",
       "function": "f",
       "inputs": [
@@ -106,20 +71,55 @@ status: rejected
         },
         {
           "type": "private",
-          "id": "5554171866125559167071439717468749993252967429640893150074841308428068155741field",
-          "value": "ciphertext1qyqf7l9nk0g6nx376lfscem04fnzarlaeq37097fpattdg90x0s4yrggt6zjr"
+          "id": "7029705098194283792065275458051384558590617349877924050578704825145936758526field",
+          "value": "ciphertext1qyqf7l9n4lg6nx376lfscem04fnzarlaeq37097fpattdg90x0s4yrg3a656l"
         }
       ],
       "outputs": [
         {
           "type": "future",
-          "id": "5322829471703929764653995904057907548600191829861004725922816764734455446128field",
-          "value": "{\n  program_id: cond_exec_in_finalize.aleo,\n  function_name: f,\n  arguments: [\n    1u64,\n    2u64\n  ]\n}"
+          "id": "6015106879843091173707509592047971335323626696461714499687265105462092797426field",
+          "value": "{\n  program_id: cond_exec_in_finalize.aleo,\n  function_name: f,\n  arguments: [\n    1u64,\n    1u64\n  ]\n}"
         }
       ],
       "tpk": "6060197335674172363144850410502281312781694387277365216513387164100734934168group",
       "tcm": "1584660705981876771993043374418972780034313834621129725205833195234558363129field",
       "scm": "3947453824222718726231568557530022093561558870139768932707177944233799344247field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+
+verified: true
+status: rejected
+{
+  "transitions": [
+    {
+      "id": "au1d0vrjnpf48ngzlv38ykk56uhywju38l0arah70jn90dwmgrkgcyq9qycut",
+      "program": "cond_exec_in_finalize.aleo",
+      "function": "f",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "2025734212093386317428794339777188007394341024772445176494686773972837225308field",
+          "value": "ciphertext1qyq00p33jmar7jzarhhkmfwpw6398n208yzmmrcvhvt3fttyvtwc6zq5ztz7a"
+        },
+        {
+          "type": "private",
+          "id": "260208493056202920971817009040720502326026084833729813151227505976475947352field",
+          "value": "ciphertext1qyq9f24kcfhnxmmpsytrqg3sfz57yqc962xql0dtn2uvs4vjfpke6zqn97tcw"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "7602461311034787668193761003625655013859273162574427874284754232698382122865field",
+          "value": "{\n  program_id: cond_exec_in_finalize.aleo,\n  function_name: f,\n  arguments: [\n    1u64,\n    2u64\n  ]\n}"
+        }
+      ],
+      "tpk": "5501575527267754697309838948653136094413849704757357265871953615905434807714group",
+      "tcm": "3392303923123661994474116113089681841231799041552322339994431473109132331435field",
+      "scm": "117046142058200674656358384736938896580651446460123257837828454048778883036field"
     }
   ],
   "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"

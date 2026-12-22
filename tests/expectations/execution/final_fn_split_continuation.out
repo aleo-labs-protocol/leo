@@ -46,51 +46,21 @@ status: accepted
 {
   "transitions": [
     {
-      "id": "au137j7wqflewza9tmuhklgr4ck2np5gqmp9lk8aa6u6w77ge0q4syq4fu8vc",
+      "id": "au1knqnesrs86x4gcywmaalw64kllfhpjfy4ylvmuu9mpvx8kuvtygsu0vjd3",
       "program": "final_fn_split_continuation.aleo",
       "function": "f",
       "inputs": [
         {
           "type": "private",
-          "id": "1152631899706671807682652660578417018100859913150398664609003681817044598315field",
-          "value": "ciphertext1qyqqhn00mvrku8ngu4ygu5qdmlymp8ynr0w7fmkewhh25yfffwu87zcemryzw"
+          "id": "7891623693221027513914357504616781978857051911338846252227992420955209061941field",
+          "value": "ciphertext1qyqyphtvh5trhw3cycf3dlw0cm3hkwpxk30w9kqlk0t7ttfd3zec6rs29d80k"
         }
       ],
       "outputs": [
         {
           "type": "future",
-          "id": "1821675147472881234706313663531267883183944256297182566178836743312276367173field",
+          "id": "206963584509845710785230927953942544397743354013831468008462363453048956314field",
           "value": "{\n  program_id: final_fn_split_continuation.aleo,\n  function_name: f,\n  arguments: [\n    500u64\n  ]\n}"
-        }
-      ],
-      "tpk": "4435182414136183130262225239916202916754973933386625330210643288715243337617group",
-      "tcm": "850142209754567944166319722250339409916042600529796761178314418357457776240field",
-      "scm": "6880818639492575671344261738303779886148232533224264415621330306086981058639field"
-    }
-  ],
-  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
-}
-
-verified: true
-status: accepted
-{
-  "transitions": [
-    {
-      "id": "au165kz0unvt30cal00090q2j4528ge5plf80vgps43qugn7h079vrst37zgx",
-      "program": "final_fn_split_continuation.aleo",
-      "function": "f",
-      "inputs": [
-        {
-          "type": "private",
-          "id": "8383159507046152119971131596979726204128680783442124954662631631996751789956field",
-          "value": "ciphertext1qyqyphtv95hrhw3cycf3dlw0cm3hkwpxk30w9kqlk0t7ttfd3zec6rs5n27h6"
-        }
-      ],
-      "outputs": [
-        {
-          "type": "future",
-          "id": "34996579612771598519496887729275912530868541905897174955309568591877445972field",
-          "value": "{\n  program_id: final_fn_split_continuation.aleo,\n  function_name: f,\n  arguments: [\n    2000u64\n  ]\n}"
         }
       ],
       "tpk": "2522887999940374826698654126645535027810075514268095352773581615775304946572group",
@@ -106,21 +76,21 @@ status: accepted
 {
   "transitions": [
     {
-      "id": "au1kt9xus88x2h55654gjknqe6sm52nzxjw2sum30ayef2t3fkycu8swspn8r",
+      "id": "au1urrkmj4psekuux0rrwxr5nd760akslp9fjde5l0m34lxv8v3zvyqunh5e7",
       "program": "final_fn_split_continuation.aleo",
-      "function": "g",
+      "function": "f",
       "inputs": [
         {
           "type": "private",
-          "id": "7196634106354007196254340908906109928440392095553775559264088612664349473535field",
-          "value": "ciphertext1qyq8z8uxlz03qmk4nxk9mnps0ukpr7820dyknares7u723uhtxtkgzsq5sza7"
+          "id": "260706437762368631495454476927401994479328042725122280877633205645778790827field",
+          "value": "ciphertext1qyqzev6hduvs3wwzd8fm2mlfmf8k3yaxpydssykrrwqafgshpnj3sqcylyk3l"
         }
       ],
       "outputs": [
         {
           "type": "future",
-          "id": "6483395964076153080736094324408641418407942635506149371758798145879492083760field",
-          "value": "{\n  program_id: final_fn_split_continuation.aleo,\n  function_name: g,\n  arguments: [\n    500u64\n  ]\n}"
+          "id": "8355480592112968830727874121463198335911284388843752914022488331935563990064field",
+          "value": "{\n  program_id: final_fn_split_continuation.aleo,\n  function_name: f,\n  arguments: [\n    2000u64\n  ]\n}"
         }
       ],
       "tpk": "6060197335674172363144850410502281312781694387277365216513387164100734934168group",
@@ -136,26 +106,56 @@ status: accepted
 {
   "transitions": [
     {
-      "id": "au1gud8jc2ld8z2l68y5egyp7l2726qmuhcarl8ag57hhfvu3udtcgqtvkaju",
+      "id": "au17t04zaw7n70rnt2tvk6cs7se40qs9hvzg2hg4zrx88nadg54vsrsqnkyqr",
       "program": "final_fn_split_continuation.aleo",
       "function": "g",
       "inputs": [
         {
           "type": "private",
-          "id": "6717779477713950108727299722916170435773335808285338364343831037512121178935field",
-          "value": "ciphertext1qyqpwve7qjazjd75su4rjneya34q9waw65hqxdcdrwazfk7ndfphqrsm4ch4n"
+          "id": "7468954925744587475469594651405628578409170557110908552341515588066280349521field",
+          "value": "ciphertext1qyqpwve7jj3zjd75su4rjneya34q9waw65hqxdcdrwazfk7ndfphqrsu4xy6f"
         }
       ],
       "outputs": [
         {
           "type": "future",
-          "id": "8176743323091955948437744406170657900874067094785318750797363501463285714557field",
-          "value": "{\n  program_id: final_fn_split_continuation.aleo,\n  function_name: g,\n  arguments: [\n    2000u64\n  ]\n}"
+          "id": "4475943589805070860587815625787557506442618385262292015623348507815684971751field",
+          "value": "{\n  program_id: final_fn_split_continuation.aleo,\n  function_name: g,\n  arguments: [\n    500u64\n  ]\n}"
         }
       ],
       "tpk": "5501575527267754697309838948653136094413849704757357265871953615905434807714group",
       "tcm": "3392303923123661994474116113089681841231799041552322339994431473109132331435field",
       "scm": "117046142058200674656358384736938896580651446460123257837828454048778883036field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+
+verified: true
+status: accepted
+{
+  "transitions": [
+    {
+      "id": "au10e9nyvrdgaultz9h7kjm3a7pedh9xc8wpscxy2rhgjnr5tm6tq8s69muae",
+      "program": "final_fn_split_continuation.aleo",
+      "function": "g",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "3160434583754014375093917133264432392245892317420021123051805438058142910037field",
+          "value": "ciphertext1qyqp39lpu5ljgt5jlexj9per56lj52ehg3u65g9harmkswg5vlup6rcx2sqxl"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "919774569839138035445751817556283953941997017004089902374064455109870629136field",
+          "value": "{\n  program_id: final_fn_split_continuation.aleo,\n  function_name: g,\n  arguments: [\n    2000u64\n  ]\n}"
+        }
+      ],
+      "tpk": "3532762458625321599141060623467596614319941243060133069432406976651174585051group",
+      "tcm": "5727814722991207302030100971915222233635245413201173967467886521605170678504field",
+      "scm": "8338039324173612187490851717605430230652886096836584967856164246213016910057field"
     }
   ],
   "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"

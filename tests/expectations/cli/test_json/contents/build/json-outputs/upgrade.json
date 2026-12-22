@@ -3,25 +3,25 @@
     "address": "XXXXXX",
     "network": "testnet",
     "endpoint": "http://localhost:3030",
-    "consensus_version": 23
+    "consensus_version": 24
   },
   "deployments": [
     {
       "program_id": "test_json_program.aleo",
       "transaction_id": "XXXXXX",
       "stats": {
-        "program_size_bytes": 381,
+        "program_size_bytes": 383,
         "max_program_size_bytes": 2048000,
-        "total_variables": 17276,
-        "total_constraints": 12927,
+        "total_variables": 17277,
+        "total_constraints": 12928,
         "max_variables": 4194304,
         "max_constraints": 4194304,
         "storage_cost": 956000,
         "namespace_cost": 1000000,
-        "synthesis_cost": 30203,
+        "synthesis_cost": 30205,
         "constructor_cost": 10440,
         "priority_fee": 0,
-        "total_cost": 1996643,
+        "total_cost": 1996645,
         "function_costs": [
           {
             "name": "main",

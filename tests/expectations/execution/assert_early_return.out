@@ -16,5 +16,5 @@ status: success
 output: true
 status: success
 output: true
-status: failed: Stack evaluation failed: Instruction (assert.eq r1 true;) at index 1 failed: 'assert.eq' failed: 'false' is not equal to 'true' (should be equal)
+status: failed: Process authorization failed: Stack authorization failed: Stack execution failed: 'test.aleo/main' is not satisfied on the given inputs (12413 constraints): Instruction (assert.eq r1 true;) at index 1 failed: 'assert.eq' failed: 'false' is not equal to 'true' (should be equal)
 output: ()

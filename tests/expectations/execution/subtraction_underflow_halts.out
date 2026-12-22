@@ -9,5 +9,5 @@ constructor:
     assert.eq edition 0u16;
 status: success
 output: 0u8
-status: failed: Any { .. }
+status: failed: Process authorization failed: Stack authorization failed: Stack execution failed: 'subtraction_underflow_halts.aleo/checked_sub' is not satisfied on the given inputs (12365 constraints): the console evaluation halted
 output: ()

@@ -25,52 +25,7 @@ status: accepted
 {
   "transitions": [
     {
-      "id": "au10elwujk0x3uaw4q0qc4877zr5fmjd4we3hx4975dhgs89nd6vu9sgt7sk6",
-      "program": "tuple_assert_neq.aleo",
-      "function": "main",
-      "inputs": [
-        {
-          "type": "private",
-          "id": "5089511395653751135205168641453549591775497224262383134665099920029168688551field",
-          "value": "ciphertext1qyq0cm5k30sxhkdw34erflsus9kp7x3rs2phgulkvzv2cq2qnw0agrgyqhc4d"
-        },
-        {
-          "type": "private",
-          "id": "7692331952852160264458260445667804626175300617578044616658146137938229157036field",
-          "value": "ciphertext1qyq02v8qnvkf5weem66rmk74kq6hakezy50dn8s4xwy6385ypenl6qs6daszn"
-        },
-        {
-          "type": "private",
-          "id": "7435395760493125097935504491876224003931950434799210059640307415998252101441field",
-          "value": "ciphertext1qyqq2cl3k6j8msvungz6m0ausr3kkqz5zny2y6ga4ek6h4mal7f8uqsppm6mf"
-        },
-        {
-          "type": "private",
-          "id": "144615322272156530294024644909232401512713732567751358374493293234187572136field",
-          "value": "ciphertext1qyqtkxd3wpwlk86r29qz6tyu90e09t7xag5qr3q3ejr6m9w58pyy2ygvywq8s"
-        }
-      ],
-      "outputs": [
-        {
-          "type": "future",
-          "id": "1344443149524970002666679048743522246889375600770070608543289482353415041030field",
-          "value": "{\n  program_id: tuple_assert_neq.aleo,\n  function_name: main,\n  arguments: [\n    1u32,\n    2u32,\n    1u32,\n    3u32\n  ]\n}"
-        }
-      ],
-      "tpk": "4435182414136183130262225239916202916754973933386625330210643288715243337617group",
-      "tcm": "850142209754567944166319722250339409916042600529796761178314418357457776240field",
-      "scm": "6880818639492575671344261738303779886148232533224264415621330306086981058639field"
-    }
-  ],
-  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
-}
-
-verified: true
-status: accepted
-{
-  "transitions": [
-    {
-      "id": "au1lugw9ddjr9d7c965xfng4gtwwrh2nlphq42s07zg0mf4fqft4uqqme39sv",
+      "id": "au1c4z23uvr8z4kny5jdgyrlzj2zr9xed5ng39p3pgaqy2s0nngku8qtwa4hm",
       "program": "tuple_assert_neq.aleo",
       "function": "main",
       "inputs": [
@@ -86,20 +41,20 @@ status: accepted
         },
         {
           "type": "private",
-          "id": "6364781997474553999115286107984512386076497975374013397423313815487542737516field",
-          "value": "ciphertext1qyqwc94v8datl8km838600fvslxm3rxtjx56qsvex0s52llkawvjvpc5l8trc"
+          "id": "4419664118693304444437215921766453200293692863303139254993089848386501074644field",
+          "value": "ciphertext1qyqwc94vrdatl8km838600fvslxm3rxtjx56qsvex0s52llkawvjvpcx0ktyc"
         },
         {
           "type": "private",
-          "id": "7147085820812918510249592231052094975374081506325146645243957577035098490742field",
-          "value": "ciphertext1qyqy74g6yy0ag8ew37pe8f2jte5macq66rve5nm00gx5shhr7n6fuzgpx9s50"
+          "id": "7224053787788843355299729472859176376863574542711255047701804225514432938524field",
+          "value": "ciphertext1qyqy74g6y50ag8ew37pe8f2jte5macq66rve5nm00gx5shhr7n6fuzgpuhx5n"
         }
       ],
       "outputs": [
         {
           "type": "future",
-          "id": "2283169827343742311055980371742621574145366006811272394146502832295086232379field",
-          "value": "{\n  program_id: tuple_assert_neq.aleo,\n  function_name: main,\n  arguments: [\n    1u32,\n    2u32,\n    9u32,\n    2u32\n  ]\n}"
+          "id": "8129706853531273230373708559753045874273930712424345650089066359606931091072field",
+          "value": "{\n  program_id: tuple_assert_neq.aleo,\n  function_name: main,\n  arguments: [\n    1u32,\n    2u32,\n    1u32,\n    3u32\n  ]\n}"
         }
       ],
       "tpk": "2522887999940374826698654126645535027810075514268095352773581615775304946572group",
@@ -115,7 +70,7 @@ status: accepted
 {
   "transitions": [
     {
-      "id": "au1m6h2e5jn75s2sxaru48qhq2k7lms20paz5rf5lml2pd4xe6t3gqs60hpsn",
+      "id": "au1pfh8e9nupwqmxpajze928defmh8z777tkeq4pqxdz5w7q66mwsrsnn0swm",
       "program": "tuple_assert_neq.aleo",
       "function": "main",
       "inputs": [
@@ -136,15 +91,15 @@ status: accepted
         },
         {
           "type": "private",
-          "id": "2949418063218783821724971376897607781939650388778613888482218000725658102453field",
-          "value": "ciphertext1qyqr3g6ce4dj6mm97qkvnkesw957xjky2a43waj7gvdf8h7ks0k8kpckdl6cx"
+          "id": "2189655442112320326486105566370339669131886021018003120485256872239903144941field",
+          "value": "ciphertext1qyqr3g6ck4dj6mm97qkvnkesw957xjky2a43waj7gvdf8h7ks0k8kpcsch6ex"
         }
       ],
       "outputs": [
         {
           "type": "future",
-          "id": "2513812335847564014240462892254248555790167273873045587987794442957022397021field",
-          "value": "{\n  program_id: tuple_assert_neq.aleo,\n  function_name: main,\n  arguments: [\n    1u32,\n    2u32,\n    9u32,\n    8u32\n  ]\n}"
+          "id": "5636229605466045765795396971386005955662223695706864137432024092678088683645field",
+          "value": "{\n  program_id: tuple_assert_neq.aleo,\n  function_name: main,\n  arguments: [\n    1u32,\n    2u32,\n    9u32,\n    2u32\n  ]\n}"
         }
       ],
       "tpk": "6060197335674172363144850410502281312781694387277365216513387164100734934168group",
@@ -156,11 +111,11 @@ status: accepted
 }
 
 verified: true
-status: rejected
+status: accepted
 {
   "transitions": [
     {
-      "id": "au15pyd3nqr3qfh9spasdgltvjcz9p9q544g856uvc8unlfuwsudcpspme0q2",
+      "id": "au1j26pu8cpjrq0p7wg84h02jqtnwgzvl6s4tzpj5sm67euyz8knygsgnwphl",
       "program": "tuple_assert_neq.aleo",
       "function": "main",
       "inputs": [
@@ -176,25 +131,70 @@ status: rejected
         },
         {
           "type": "private",
-          "id": "3592898656122616855207176810289656107027330560027417228443509268614601005064field",
-          "value": "ciphertext1qyqfwfr8wt8utnnf4e2cf6nh2fkuxun3rqf3cjg964e8f052cwra2yqrdprep"
+          "id": "8413648028242457875457184521801601870752157771106495069383601241620941141441field",
+          "value": "ciphertext1qyqfwfr8jt8utnnf4e2cf6nh2fkuxun3rqf3cjg964e8f052cwra2yqxxdrvp"
         },
         {
           "type": "private",
-          "id": "2452236952732827175246630971391867488927603900197481239503697243692497068877field",
-          "value": "ciphertext1qyqqf6ngkmx0prtfv2rxhn06qwktplddmta7cd6mp8nzqgn28u25vzq2uegkn"
+          "id": "5070143744845900304481703191222127062395129790096410169358749264857246908851field",
+          "value": "ciphertext1qyqqf6ngemx0prtfv2rxhn06qwktplddmta7cd6mp8nzqgn28u25vzqvf3ghn"
         }
       ],
       "outputs": [
         {
           "type": "future",
-          "id": "1558805044581156566771246957858607447624856930891366915164973837148403895198field",
-          "value": "{\n  program_id: tuple_assert_neq.aleo,\n  function_name: main,\n  arguments: [\n    1u32,\n    2u32,\n    1u32,\n    2u32\n  ]\n}"
+          "id": "3235817780801276354084386287056282159987570406885841434494498079028034363958field",
+          "value": "{\n  program_id: tuple_assert_neq.aleo,\n  function_name: main,\n  arguments: [\n    1u32,\n    2u32,\n    9u32,\n    8u32\n  ]\n}"
         }
       ],
       "tpk": "5501575527267754697309838948653136094413849704757357265871953615905434807714group",
       "tcm": "3392303923123661994474116113089681841231799041552322339994431473109132331435field",
       "scm": "117046142058200674656358384736938896580651446460123257837828454048778883036field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+
+verified: true
+status: rejected
+{
+  "transitions": [
+    {
+      "id": "au1eejf7gnuy8t805tgkygf2sjva2qegh40qqvvjgfqx9e3cmhjpsrqqzx0tu",
+      "program": "tuple_assert_neq.aleo",
+      "function": "main",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "6533011922417150332495753298455648275118762526360341706718015434911394416265field",
+          "value": "ciphertext1qyqr3xz7y7sjexqnuzz03z3nkymnmrz4rzk7ae3x0ryd3yd3m7wvvyqc6azra"
+        },
+        {
+          "type": "private",
+          "id": "3932726892157297887433273429648651156838528781072621595775208724141197481055field",
+          "value": "ciphertext1qyqz9tawcuyz8vw6yvyp7nvtay799acnht9c3qaumz33z6hy4nfxsygs5legm"
+        },
+        {
+          "type": "private",
+          "id": "3579700302299223422637546679620704963865261640964182826740294419997309117507field",
+          "value": "ciphertext1qyqt8nqysjptj763fatyt9adzdd7l7s33cywnz56fc8jy3hhntrjyysfmzffy"
+        },
+        {
+          "type": "private",
+          "id": "555899546026180295353462610809689794075520243076389793734033335211080866410field",
+          "value": "ciphertext1qyqzlv0a7cr7nmfdn6sxyvdnnneknkjxn47p93jkrrugczhnw485xpc9sqg5t"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "3867911587453507450717484515662856524793371860811477842657239030018692381131field",
+          "value": "{\n  program_id: tuple_assert_neq.aleo,\n  function_name: main,\n  arguments: [\n    1u32,\n    2u32,\n    1u32,\n    2u32\n  ]\n}"
+        }
+      ],
+      "tpk": "3532762458625321599141060623467596614319941243060133069432406976651174585051group",
+      "tcm": "5727814722991207302030100971915222233635245413201173967467886521605170678504field",
+      "scm": "8338039324173612187490851717605430230652886096836584967856164246213016910057field"
     }
   ],
   "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"

@@ -2,7 +2,7 @@
 // and deploys it on-chain as `renamed_prog.aleo`.
 program original_prog.aleo {
     fn main(public a: u32, b: u32) -> u32 {
-        return a + b;
+        return a.add_wrapped(b);
     }
 
     @noupgrade
