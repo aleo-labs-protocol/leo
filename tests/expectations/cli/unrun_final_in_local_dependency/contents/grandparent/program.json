@@ -1,0 +1,16 @@
+{
+  "program": "grandparent.aleo",
+  "version": "0.1.0",
+  "description": "",
+  "license": "MIT",
+  "leo": "4.5.0",
+  "dependencies": [
+    {
+      "name": "parent.aleo",
+      "location": "local",
+      "path": "../parent",
+      "edition": null
+    }
+  ],
+  "dev_dependencies": null
+}

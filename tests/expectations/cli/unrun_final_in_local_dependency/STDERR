@@ -1,0 +1,9 @@
+[ETYC0372104] Error: not all `Final`s were consumed: child.aleo::put
+   ╭─[ SOURCE_DIRECTORY/main.leo:6:9 ]
+   │
+ 6 │         child.aleo::put(k);
+   │ 
+   │ Help: Add a `final { … }` block to this entry point and consume the `Final` inside it, e.g. `final { f.run(); }`.
+───╯
+
+

@@ -1,3 +1,7 @@
-Error [EDIS03713001]: dependency `.aleo` failed snarkVM validation: Output 'r4' does not match the expected output operand type: expected 'dynamic.future', found 'test.aleo/main.future'
-     |
-     = This usually means the dependency is hand-crafted Aleo bytecode (or produced by a non-Leo toolchain) that uses a feature snarkVM accepts syntactically but rejects semantically. Regenerate the dependency from Leo source if possible.
+[ETYC0372104] Error: not all `Final`s were consumed: a dynamic call
+   ╭─[ compiler-test:4:24 ]
+   │
+ 4 │         let f: Final = _dynamic_call::[Final](prog, net, func, arg);
+   │ 
+   │ Help: Add a `final { … }` block to this entry point and consume the `Final` inside it, e.g. `final { f.run(); }`.
+───╯

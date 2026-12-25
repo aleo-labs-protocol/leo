@@ -1,0 +1,35 @@
+[ETYC0372104] Error: not all `Final`s were consumed: child.aleo::put
+   ╭─[ compiler-test:7:35 ]
+   │
+ 7 │         let (x, f): (u8, Final) = child.aleo::put(k);
+   │ 
+   │ Help: Add a `final { … }` block to this entry point and consume the `Final` inside it, e.g. `final { f.run(); }`.
+───╯
+[ETYC0372104] Error: not all `Final`s were consumed: child.aleo::put
+    ╭─[ compiler-test:13:35 ]
+    │
+ 13 │         let (x, f): (u8, Final) = child.aleo::put(k);
+    │ 
+    │ Help: Add a `final { … }` block to this entry point and consume the `Final` inside it, e.g. `final { f.run(); }`.
+────╯
+[ETYC0372104] Error: not all `Final`s were consumed: child.aleo::put
+    ╭─[ compiler-test:19:30 ]
+    │
+ 19 │         let r: (u8, Final) = child.aleo::put(k);
+    │ 
+    │ Help: Add a `final { … }` block to this entry point and consume the `Final` inside it, e.g. `final { f.run(); }`.
+────╯
+[ETYC0372104] Error: not all `Final`s were consumed: child.aleo::put
+    ╭─[ compiler-test:25:9 ]
+    │
+ 25 │         child.aleo::put(k);
+    │ 
+    │ Help: Add a `final { … }` block to this entry point and consume the `Final` inside it, e.g. `final { f.run(); }`.
+────╯
+[ETYC0372104] Error: not all `Final`s were consumed: child.aleo::put
+    ╭─[ compiler-test:31:39 ]
+    │
+ 31 │             let (x, f): (u8, Final) = child.aleo::put(k + i);
+    │ 
+    │ Help: Add a `final { … }` block to this entry point and consume the `Final` inside it, e.g. `final { f.run(); }`.
+────╯
