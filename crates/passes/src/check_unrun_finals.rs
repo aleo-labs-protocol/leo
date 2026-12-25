@@ -76,7 +76,7 @@ impl Pass for CheckUnrunFinals {
         }
 
         for (callee, span) in unrun {
-            state.handler.emit_err(crate::errors::type_checker::not_all_finals_consumed(callee, span));
+            state.handler.emit_err(crate::errors::type_checker::final_not_consumed_without_final_block(callee, span));
         }
 
         state.handler.last_err()?;

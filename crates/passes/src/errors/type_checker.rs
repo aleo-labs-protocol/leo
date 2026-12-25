@@ -473,6 +473,14 @@ pub(crate) fn not_all_finals_consumed(unconsumed: impl Display, span: Span) -> F
         )
 }
 
+/// Like [`not_all_finals_consumed`], but for an entry point that has no `final` block to consume the `Final` in.
+pub(crate) fn final_not_consumed_without_final_block(unconsumed: impl Display, span: Span) -> Formatted {
+    Formatted::error(CODE_PREFIX, CODE_MASK + 104, format!("not all `Final`s were consumed: {unconsumed}"), span)
+        .with_help(
+            "Add a `final { … }` block to this entry point and consume the `Final` inside it, e.g. `final { f.run(); }`.",
+        )
+}
+
 pub(crate) fn entry_point_missing_final_to_return(span: Span) -> Formatted {
     Formatted::error(CODE_PREFIX, CODE_MASK + 105, "an entry point fn returning `Final` must return a `Final`", span)
         .with_help("Add a `final { … }` block inside the entry point fn body and return its result.")
