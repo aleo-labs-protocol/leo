@@ -17,17 +17,13 @@ finalize main:
     input r0 as u8.public;
     contains s__[false] into r1;
     get.or_use s__[false] 0u8 into r2;
-    ternary r1 r2 0u8 into r3;
-    cast r1 r3 into r4 as Optional__3aph2JMPtnA;
-    ternary r4.is_some r4.val r0 into r5;
-    assert.eq r5 r0;
-    set r5 into s__[false];
-    contains s__[false] into r6;
-    get.or_use s__[false] 0u8 into r7;
-    ternary r6 r7 0u8 into r8;
-    cast r6 r8 into r9 as Optional__3aph2JMPtnA;
-    ternary r9.is_some r9.val 0u8 into r10;
-    assert.eq r10 r0;
+    ternary r1 r2 r0 into r3;
+    assert.eq r3 r0;
+    set r3 into s__[false];
+    contains s__[false] into r4;
+    get.or_use s__[false] 0u8 into r5;
+    ternary r4 r5 0u8 into r6;
+    assert.eq r6 r0;
 
 constructor:
     assert.eq edition 0u16;
