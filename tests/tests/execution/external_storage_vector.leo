@@ -1,6 +1,5 @@
 /*
 seed = 123456789
-min_height = 16
 
 [case]
 program = "vec_program_c.aleo"

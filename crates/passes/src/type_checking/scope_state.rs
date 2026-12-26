@@ -40,6 +40,9 @@ pub struct ScopeState {
     pub(crate) already_contains_an_async_block: bool,
     /// Whether we are currently traversing a conditional statement.
     pub(crate) is_conditional: bool,
+    /// Whether an earlier conditional branch in the current function returned early,
+    /// making subsequent statements conditionally reachable.
+    pub(crate) has_conditional_return: bool,
     /// Location of most recent external call that produced a future.
     pub(crate) call_location: Option<Location>,
     /// Whether we are currently traversing a constructor.
@@ -64,6 +67,7 @@ impl ScopeState {
             has_called_finalize: false,
             already_contains_an_async_block: false,
             is_conditional: false,
+            has_conditional_return: false,
             call_location: None,
             is_constructor: false,
             has_onchain_context: false,
@@ -78,6 +82,7 @@ impl ScopeState {
         self.is_stub = false;
         self.has_called_finalize = false;
         self.is_conditional = false;
+        self.has_conditional_return = false;
         self.call_location = None;
         self.is_constructor = false;
         self.already_contains_an_async_block = false;

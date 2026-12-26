@@ -1,0 +1,16 @@
+{
+  "program": "app.aleo",
+  "version": "0.1.0",
+  "description": "",
+  "license": "MIT",
+  "leo": "4.5.0",
+  "dependencies": [
+    {
+      "name": "outer_lib",
+      "location": "local",
+      "path": "../outer_lib",
+      "edition": null
+    }
+  ],
+  "dev_dependencies": null
+}

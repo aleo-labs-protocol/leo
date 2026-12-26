@@ -67,16 +67,30 @@ pub fn generate_with_stubs(ast: &ast::Program, stubs: &IndexMap<Symbol, ast::Stu
 
     let program = scope.program_id.to_string();
 
-    // Collect program-scope composites (path = [name])
-    let mut structs: Vec<abi::Struct> =
-        scope.composites.iter().filter(|(_, c)| !c.is_record).map(|(_, c)| convert_struct(c, &[])).collect();
+    // A generic composite has no ABI form of its own; only its specializations do. A template
+    // can still be in the AST here, e.g. in an imported program's module.
+    let concrete = |(_, c): &&(Symbol, ast::Composite)| c.const_parameters.is_empty();
 
-    let mut records: Vec<abi::Record> =
-        scope.composites.iter().filter(|(_, c)| c.is_record).map(|(_, c)| convert_record(c, &[])).collect();
+    // Collect program-scope composites (path = [name])
+    let mut structs: Vec<abi::Struct> = scope
+        .composites
+        .iter()
+        .filter(concrete)
+        .filter(|(_, c)| !c.is_record)
+        .map(|(_, c)| convert_struct(c, &[]))
+        .collect();
+
+    let mut records: Vec<abi::Record> = scope
+        .composites
+        .iter()
+        .filter(concrete)
+        .filter(|(_, c)| c.is_record)
+        .map(|(_, c)| convert_record(c, &[]))
+        .collect();
 
     // Collect module composites (path = module_path + [name])
     for (module_path, module) in &ast.modules {
-        for (_, composite) in &module.composites {
+        for (_, composite) in module.composites.iter().filter(concrete) {
             if composite.is_record {
                 records.push(convert_record(composite, module_path));
             } else {
@@ -366,9 +380,9 @@ pub fn prune_non_interface_types(program: &mut abi::Program) {
     let program_name = &program.program;
     collect_public_type_references(program, &mut used_types);
 
-    // Collect transitive dependencies from structs and records.
-    collect_transitive_from_structs(&program.structs, program_name, &mut used_types);
+    // Record fields can reference structs, so collect those roots before walking nested structs.
     collect_transitive_from_records(&program.records, program_name, &mut used_types);
+    collect_transitive_from_structs(&program.structs, program_name, &mut used_types);
 
     program.structs.retain(|s| used_types.contains(&s.path));
     program.records.retain(|r| used_types.contains(&r.path));

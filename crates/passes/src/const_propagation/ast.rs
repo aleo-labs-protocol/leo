@@ -178,10 +178,9 @@ impl AstReconstructor for ConstPropagationVisitor<'_> {
                     let result_value = array_value
                         .array_index(index_value.as_u32().unwrap() as usize)
                         .expect("We already checked bounds.");
-                    return (
-                        self.value_to_expression(&result_value, span, id).expect(VALUE_ERROR),
-                        Some(result_value.clone()),
-                    );
+                    let expr = self.value_to_expression(&result_value, span, id).expect(VALUE_ERROR);
+                    let value = result_value.with_projection_type(&expr);
+                    return (expr, Some(value));
                 }
             }
         } else {
@@ -249,10 +248,10 @@ impl AstReconstructor for ConstPropagationVisitor<'_> {
         let (inner, value_opt) = self.reconstruct_expression(input.inner, &());
         let member_name = input.name.name;
         if let Some(composite) = value_opt {
-            let value_result =
-                composite.member_access(member_name).expect("Type checking guarantees the member exists.");
-
-            (self.value_to_expression(&value_result, span, id).expect(VALUE_ERROR), Some(value_result.clone()))
+            let value = composite.member_access(member_name).expect("Type checking guarantees the member exists.");
+            let expr = self.value_to_expression(&value, span, id).expect(VALUE_ERROR);
+            let value = value.with_projection_type(&expr);
+            (expr, Some(value))
         } else {
             (MemberAccess { inner, ..input }.into(), None)
         }
@@ -374,7 +373,9 @@ impl AstReconstructor for ConstPropagationVisitor<'_> {
             if let Some(cast_value) = value.cast(input.type_.kind()) {
                 let expr = self.value_to_expression(&cast_value, span, id).expect(VALUE_ERROR);
                 return (expr, Some(cast_value));
-            } else {
+            } else if Value::cast_literal_type(input.type_.kind()).is_some() {
+                // Only report a failing cast for target types that `Value::cast` evaluates.
+                // Otherwise (for example a record cast to `dyn record`) keep the cast in place.
                 self.emit_err(static_analyzer::compile_time_cast(value, input.type_.kind(), span));
             }
         }
@@ -553,9 +554,13 @@ impl AstReconstructor for ConstPropagationVisitor<'_> {
 
         conditional.condition = self.reconstruct_expression(conditional.condition, &()).0;
         conditional.then = self.reconstruct_block(conditional.then).0;
-        if let Some(mut otherwise) = conditional.otherwise {
-            *otherwise = self.reconstruct_statement(*otherwise).0;
-            conditional.otherwise = Some(otherwise);
+        if let Some(otherwise) = conditional.otherwise {
+            let otherwise = self.reconstruct_statement(*otherwise).0;
+            // An `else if false { .. }` folds to `Statement::dummy()`, which is an empty block whose `NodeID` is 0.
+            // Inside a block's statement list such a statement is removed, but as an `otherwise` it would
+            // stay in the tree, and two of them under different parents collide on scope 0 when path
+            // resolution re-runs. Drop the branch instead: it does nothing.
+            conditional.otherwise = if otherwise.is_removable() { None } else { Some(Box::new(otherwise)) };
         }
 
         (Statement::Conditional(conditional), None)

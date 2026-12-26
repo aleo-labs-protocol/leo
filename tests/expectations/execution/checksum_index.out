@@ -1,0 +1,59 @@
+program child.aleo;
+
+function dummy:
+
+constructor:
+    assert.eq edition 0u16;
+// --- Next Program --- //
+import child.aleo;
+program checksums.aleo;
+
+mapping m:
+    key as u8.public;
+    value as u8.public;
+
+function main:
+    input r0 as u8.private;
+    async main r0 into r1;
+    output r1 as checksums.aleo/main.future;
+
+finalize main:
+    input r0 as u8.public;
+    cast checksum into r1 as [[u8; 32u32]; 1u32];
+    set r1[0u32][0u32] into m[r0];
+    cast main/checksum into r2 as [[u8; 32u32]; 1u32];
+    cast child.aleo/checksum into r3 as [[u8; 32u32]; 1u32];
+    set r3[0u32][31u32] into m[r2[0u32][1u32]];
+
+constructor:
+    assert.eq edition 0u16;
+verified: true
+status: accepted
+{
+  "transitions": [
+    {
+      "id": "au1dnlgqp0xnqknm40qjkjg300e2kjzpg0h2utmwernvwvewkxyv5zsrx3ypx",
+      "program": "checksums.aleo",
+      "function": "main",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "2180261543280013110598494387699257908457006668901440090759464245163426481778field",
+          "value": "ciphertext1qyqqsaew9n5f0s74mqxk64xhpsnel5vg5260kqdu39u2j7n7x9735rcj69wty"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "2611697185184405397899538699683684451789250790757442396567148565659837593076field",
+          "value": "{\n  program_id: checksums.aleo,\n  function_name: main,\n  arguments: [\n    3u8\n  ]\n}"
+        }
+      ],
+      "tpk": "4763848665500359073079837511258951565981271682424866845437694722502213911309group",
+      "tcm": "807739426544247790240049927909077424319549905372148621147318608668403337794field",
+      "scm": "1787291439812168157754884036698495754769978435841277245104683658570279525354field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+

@@ -89,13 +89,12 @@
 //!    unit expression if there was none).
 //! 4. **Force-inline** if any of: the callee is a submodule function (same program or cross-
 //!    program — Aleo resources are flat identifiers), a library function, a `final fn`, a `Fn`
-//!    called from an on-chain context, a `Fn` taking more than 16 args, or a `Fn` whose
-//!    signature names any optional types. Otherwise inline conditionally when the callee has a
-//!    single caller, no args, or only empty-typed args — a top-level `Variant::Fn` that doesn't
-//!    trip any of those heuristics stays as a closure and is invoked via `call`, whether the
-//!    call site is in the same program or a different one. An `@no_inline` annotation
-//!    suppresses the conditional cases and emits a warning if a mandatory rule would have
-//!    overridden it.
+//!    called from an on-chain context, a `Fn` with more than 16 arguments, a `Fn` whose
+//!    signature names an optional type, or a `Fn` with no arguments or only empty types as
+//!    arguments. Otherwise, inline a callee with one call site unless it has a `@no_inline`
+//!    annotation. Other top-level `Variant::Fn` definitions stay as closures and use `call`
+//!    in the same program or across programs. If a mandatory rule overrides `@no_inline`,
+//!    the compiler emits one warning at the annotation.
 //! 5. **Carry through** external definitions the DFS did not process so `FromLeo` stub
 //!    assembly can pick them up; drop current-program leftovers as dead code.
 //! 6. **Assemble stubs** from `reconstructed_functions`. Top-level `Variant::Fn`s are kept in

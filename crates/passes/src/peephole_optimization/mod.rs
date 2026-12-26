@@ -26,6 +26,7 @@
 //! - **Dead register elimination**: removes pure instructions whose destination register is never read.
 //! - **Consecutive cast folding**: merges adjacent casts through the same intermediate register.
 //! - **Register renumbering**: compacts register indices after instruction removal.
+//! - **Empty body padding**: adds a dummy assert to a body left without the instruction it needs.
 
 use crate::{AleoExpr, AleoReg, AleoStmt, AleoType, CompiledPrograms, GeneratedPrograms, Pass};
 
@@ -42,28 +43,33 @@ impl Pass for PeepholeOptimizing {
     const NAME: &str = "PeepholeOptimizing";
 
     fn do_pass(mut input: Self::Input, _state: &mut crate::CompilerState) -> Result<Self::Output> {
-        input.for_each_statement_list_with_generated_optionals(|stmts, num_inputs, generated_optional_structs| {
-            fold_identity_operations(stmts);
-            // Random draws, record nonces, and local record output IDs depend on register numbers.
-            if !generated_optional_structs.is_empty()
-                && !stmts.iter().any(|stmt| {
-                    matches!(
-                        stmt,
-                        AleoStmt::RandChacha(..)
-                            | AleoStmt::Cast(_, _, AleoType::Record { .. })
-                            | AleoStmt::Output(_, AleoType::Record { program: None, .. }, _)
-                    )
-                })
-            {
-                // Fold unwraps before forwarding removes their wrappers.
-                fold_lowered_optional_unwraps(stmts, generated_optional_structs);
-                forward_generated_optional_projections(stmts, generated_optional_structs);
-            }
-            eliminate_trivial_asserts(stmts);
-            eliminate_dead_registers(stmts);
-            fold_consecutive_casts(stmts);
-            renumber_registers(stmts, num_inputs);
-        });
+        input.for_each_statement_list_with_generated_optionals(
+            |stmts, num_inputs, needs_instruction, generated_optional_structs| {
+                fold_identity_operations(stmts);
+                // Random draws, record nonces, and local record output IDs depend on register numbers.
+                if !generated_optional_structs.is_empty()
+                    && !stmts.iter().any(|stmt| {
+                        matches!(
+                            stmt,
+                            AleoStmt::RandChacha(..)
+                                | AleoStmt::Cast(_, _, AleoType::Record { .. })
+                                | AleoStmt::Output(_, AleoType::Record { program: None, .. }, _)
+                        )
+                    })
+                {
+                    // Fold unwraps before forwarding removes their wrappers.
+                    fold_lowered_optional_unwraps(stmts, generated_optional_structs);
+                    forward_generated_optional_projections(stmts, generated_optional_structs);
+                }
+                eliminate_trivial_asserts(stmts);
+                eliminate_dead_registers(stmts);
+                fold_consecutive_casts(stmts);
+                renumber_registers(stmts, num_inputs);
+                if needs_instruction {
+                    pad_empty_body(stmts);
+                }
+            },
+        );
         Ok(input.into_compiled())
     }
 }
@@ -119,6 +125,9 @@ fn is_literal(expr: &AleoExpr) -> bool {
             | AleoExpr::ArrayAccess(_, _)
             | AleoExpr::MemberAccess(_, _)
             | AleoExpr::RawName(_)
+            | AleoExpr::Checksum(_)
+            | AleoExpr::Generator
+            | AleoExpr::GeneratorPowers
     )
 }
 
@@ -397,6 +406,10 @@ fn fold_identity_operations(stmts: &mut Vec<AleoStmt>) {
         if let Some((dst, value)) = try_identity(stmt) {
             // Resolve the alias target transitively — clone only here.
             let resolved = resolve_alias(value, &aliases);
+            // An aggregate cast may need this register even when the operation is an identity.
+            if resolved.is_generator_operand() {
+                continue;
+            }
             aliases.insert(dst.clone(), resolved);
             to_remove.push(i);
         }
@@ -688,7 +701,7 @@ fn forward_generated_optional_projections(stmts: &mut Vec<AleoStmt>, generated_o
             && generated_optional_structs.contains(name)
             && let [is_some, val] = fields.as_slice()
             && matches!(is_some, AleoExpr::Reg(condition) if lowered_optional_conditions.contains(condition))
-            && (matches!(val, AleoExpr::Reg(_)) || is_literal(val))
+            && (matches!(val, AleoExpr::Reg(_)) || (is_literal(val) && !val.is_generator_operand()))
         {
             wrappers.insert(wrapper.clone(), OptionalFields { is_some: is_some.clone(), val: val.clone() });
         }
@@ -1308,5 +1321,14 @@ fn renumber_registers(stmts: &mut [AleoStmt], num_inputs: usize) {
                 remap_reg(d, &mapping);
             }
         }
+    }
+}
+
+// Empty body padding
+
+/// Codegen already pads bodies that start out empty; this covers those emptied by the steps above.
+fn pad_empty_body(stmts: &mut Vec<AleoStmt>) {
+    if stmts.iter().all(|s| matches!(s, AleoStmt::Output(..))) {
+        stmts.insert(0, AleoStmt::AssertEq(AleoExpr::Bool(true), AleoExpr::Bool(true)));
     }
 }

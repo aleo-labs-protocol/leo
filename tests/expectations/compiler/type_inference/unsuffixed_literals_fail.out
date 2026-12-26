@@ -411,8 +411,8 @@
     │ 
     │ Help: Add an explicit type annotation, e.g. `let x: u32 = …;`, so the type can be inferred.
 ────╯
-[ETYC0372004] Error: could not determine the type of `2`
-    ╭─[ compiler-test:45:19 ]
+[ETYC0372004] Error: could not determine the type of `-2`
+    ╭─[ compiler-test:45:18 ]
     │
  45 │         let b4 = -2;
     │ 

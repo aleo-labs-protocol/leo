@@ -1,0 +1,24 @@
+program gu_base.aleo;
+
+struct Pair__3rmGFPoWpEA:
+    x as u32;
+
+function id:
+    input r0 as u8.private;
+    output r0 as u8.private;
+
+constructor:
+    assert.eq edition 0u16;
+// --- Next Program --- //
+import gu_base.aleo;
+program gu_top.aleo;
+
+function main:
+    input r0 as u8.private;
+    call gu_base.aleo/id r0 into r1;
+    output r1 as u8.private;
+
+constructor:
+    assert.eq edition 0u16;
+status: success
+output: 3u8

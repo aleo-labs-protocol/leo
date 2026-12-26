@@ -1356,9 +1356,6 @@ fn disassemble_dependency_bytecode(program_name: Symbol, bytecode: &str, network
         NetworkName::TestnetV0 => {
             leo_disassembler::disassemble_from_str_unchecked::<snarkvm::prelude::TestnetV0>(program_name, bytecode)
         }
-        NetworkName::CanaryV0 => {
-            leo_disassembler::disassemble_from_str_unchecked::<snarkvm::prelude::CanaryV0>(program_name, bytecode)
-        }
     };
 
     disassembled
@@ -1377,6 +1374,44 @@ mod tests {
     use std::{path::PathBuf, rc::Rc};
 
     use indexmap::IndexMap;
+
+    #[test]
+    fn frontend_reports_unconsumed_final_in_nonempty_loop() {
+        create_session_if_not_set_then(|_| {
+            let (child_source, parent_source) = include_str!("../../../tests/tests/execution/final_in_empty_loop.leo")
+                .split_once(crate::test_utils::PROGRAM_DELIMITER)
+                .unwrap();
+            for (range, expect_error) in [
+                ("0u8..1u8", true),
+                ("0u8..0u8", false),
+                ("1u8..=1u8", true),
+                ("2u8..=1u8", false),
+                ("0..1", true),
+                ("0u8..EXTRA", false),
+            ] {
+                let emitter = BufferEmitter::new();
+                let handler = Handler::new(emitter.clone());
+                let node_builder = Rc::new(NodeBuilder::default());
+                let (child, name) =
+                    crate::test_utils::parse_program(child_source, &handler, &node_builder, IndexMap::new()).unwrap();
+                let imports = IndexMap::from([(Symbol::intern(&name), child.into())]);
+                let mut compiler =
+                    Compiler::new(None, false, handler, node_builder, None, imports, NetworkName::TestnetV0);
+                let mut source = InMemoryFileSource::new();
+                source.set(PathBuf::from("/project/src/main.leo"), parent_source.replace("0u8..EXTRA", range));
+
+                // The language server stops before loop unrolling.
+                let result = compiler.analyze_frontend_from_directory_with_file_source(
+                    "/project/src/main.leo",
+                    "/project/src",
+                    &source,
+                );
+                let errors = emitter.extract_errs().to_string();
+                assert_eq!(result.is_err(), expect_error, "{range}: {errors}");
+                assert_eq!(errors.contains("ETYC0372104"), expect_error, "{range}: {errors}");
+            }
+        });
+    }
 
     /// Verifies library parsing can read every source file from an in-memory source.
     #[test]
@@ -1577,6 +1612,51 @@ mod tests {
             assert!(result.is_ok(), "std failed to build: {:?}", result.err());
             let errors = emitter.extract_errs().to_string();
             assert!(errors.is_empty(), "std produced diagnostics:\n{errors}");
+        });
+    }
+
+    /// Verifies that `compile` fails when code generation reports an error.
+    ///
+    /// The write limit is checked during code generation, which reports the error and keeps going.
+    /// `compile` must still return an error instead of bytecode that snarkVM would reject.
+    #[test]
+    fn compile_fails_when_code_generation_reports_an_error() {
+        create_session_if_not_set_then(|_| {
+            let emitter = BufferEmitter::new();
+            let handler = Handler::new(emitter.clone());
+            let node_builder = Rc::new(NodeBuilder::default());
+            let mut compiler = Compiler::new(
+                Some("writes33.aleo".into()),
+                false,
+                handler,
+                node_builder,
+                None,
+                IndexMap::new(),
+                NetworkName::TestnetV0,
+            );
+
+            // 33 `set` commands in one finalize, one more than snarkVM allows.
+            let source = concat!(
+                "program writes33.aleo {\n",
+                "    mapping m: u8 => u8;\n",
+                "    fn main(x: u8) -> Final {\n",
+                "        return final {\n",
+                "            for i: u8 in 0u8..33u8 {\n",
+                "                m.set(i, x);\n",
+                "            }\n",
+                "        };\n",
+                "    }\n",
+                "    @noupgrade\n",
+                "    constructor() {}\n",
+                "}\n",
+            );
+            let filename = FileName::Custom("main.leo".into());
+            let modules: Vec<(&str, FileName)> = Vec::new();
+            let result = compiler.compile(source, filename, &modules);
+
+            assert!(result.is_err(), "expected compile to fail when code generation reports an error");
+            let errors = emitter.extract_errs().to_string();
+            assert!(errors.contains("ECMP0376015"), "expected the write-limit error, but captured:\n{errors}");
         });
     }
 }

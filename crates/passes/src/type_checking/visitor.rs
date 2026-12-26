@@ -723,11 +723,6 @@ impl TypeCheckingVisitor<'_> {
                             &struct_not_supported,
                             &struct_not_supported,
                         ),
-                        NetworkName::CanaryV0 => input_type.size_in_bits::<CanaryV0, _, _>(
-                            variant.is_raw(),
-                            &struct_not_supported,
-                            &struct_not_supported,
-                        ),
                     };
                     if let Ok(size_in_bits) = size_in_bits {
                         // Check that the size in bits is a multiple of 8.
@@ -879,11 +874,6 @@ impl TypeCheckingVisitor<'_> {
                             &struct_not_supported,
                         ),
                         NetworkName::MainnetV0 => input_type.size_in_bits::<MainnetV0, _, _>(
-                            variant.is_raw(),
-                            &struct_not_supported,
-                            &struct_not_supported,
-                        ),
-                        NetworkName::CanaryV0 => input_type.size_in_bits::<CanaryV0, _, _>(
                             variant.is_raw(),
                             &struct_not_supported,
                             &struct_not_supported,
@@ -1562,9 +1552,6 @@ impl TypeCheckingVisitor<'_> {
                     NetworkName::MainnetV0 => {
                         input_type.size_in_bits::<MainnetV0, _, _>(is_raw, &struct_not_supported, &struct_not_supported)
                     }
-                    NetworkName::CanaryV0 => {
-                        input_type.size_in_bits::<CanaryV0, _, _>(is_raw, &struct_not_supported, &struct_not_supported)
-                    }
                 };
 
                 if let Ok(size_in_bits) = size_in_bits {
@@ -1607,9 +1594,6 @@ impl TypeCheckingVisitor<'_> {
                     }
                     NetworkName::MainnetV0 => {
                         type_.size_in_bits::<MainnetV0, _, _>(is_raw, &struct_not_supported, &struct_not_supported)
-                    }
-                    NetworkName::CanaryV0 => {
-                        type_.size_in_bits::<CanaryV0, _, _>(is_raw, &struct_not_supported, &struct_not_supported)
                     }
                 };
 
@@ -1707,7 +1691,7 @@ impl TypeCheckingVisitor<'_> {
     }
 
     /// Validates scope restrictions shared by all dynamic call variants (both intrinsic and Interface@() syntax).
-    /// Dynamic calls must be in an entry point, not in a final block, and not in a conditional.
+    /// Dynamic calls must be unconditional and occur in an entry point outside final blocks.
     pub fn validate_dynamic_call_scope(&mut self, span: Span) {
         match self.scope_state.variant.unwrap() {
             Variant::Finalize => {
@@ -1727,7 +1711,7 @@ impl TypeCheckingVisitor<'_> {
         if self.async_block_id.is_some() {
             self.emit_err(crate::errors::type_checker::dynamic_call_not_allowed_here("a final block", span));
         }
-        if self.scope_state.is_conditional {
+        if self.scope_state.is_conditional || self.scope_state.has_conditional_return {
             self.emit_err(crate::errors::type_checker::dynamic_call_in_conditional(span));
         }
     }

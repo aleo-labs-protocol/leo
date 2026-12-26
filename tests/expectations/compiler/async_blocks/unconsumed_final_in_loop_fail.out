@@ -1,0 +1,7 @@
+[ETYC0372104] Error: not all `Final`s were consumed: unused
+    ╭─[ compiler-test:13:22 ]
+    │
+ 13 │         return final { pending.run(); };
+    │ 
+    │ Help: Each `Final` must be consumed exactly once. Pass it to a `final fn` call or use it inside a `final` block.
+────╯

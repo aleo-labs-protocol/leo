@@ -166,20 +166,27 @@ impl AstReconstructor for MonomorphizationVisitor<'_> {
 
     fn reconstruct_call(
         &mut self,
-        input_call: CallExpression,
+        mut input_call: CallExpression,
         _additional: &(),
     ) -> (Expression, Self::AdditionalOutput) {
-        let callee_loc = input_call.function.expect_global_location();
+        // An argument can itself be a generic call, whatever becomes of this call.
+        input_call.arguments =
+            input_call.arguments.into_iter().map(|arg| self.reconstruct_expression(arg, &()).0).collect();
 
-        // Cross-program entry-point and view calls stay as direct Aleo `call`s and don't need
-        // monomorphization. Everything else falls through: generic callees are monomorphized
-        // below, non-generic ones bail at the `const_arguments.is_empty()` check.
-        if self.state.symbol_table.is_cross_program_call_target(self.program, callee_loc) {
+        // Proceed only if there are some const arguments.
+        //
+        // This has to come before the symbol table lookup below. The body of a generic function is
+        // reconstructed again for each of its instances, and may already call functions that were
+        // monomorphized in this pass. Those have no const arguments left, and the symbol table
+        // doesn't know them yet.
+        if input_call.const_arguments.is_empty() {
             return (input_call.into(), Default::default());
         }
 
-        // Proceed only if there are some const arguments.
-        if input_call.const_arguments.is_empty() {
+        // Cross-program entry-point and view calls stay as direct Aleo `call`s and don't need
+        // monomorphization.
+        let callee_loc = input_call.function.expect_global_location();
+        if self.state.symbol_table.is_cross_program_call_target(self.program, callee_loc) {
             return (input_call.into(), Default::default());
         }
 
@@ -220,11 +227,11 @@ impl AstReconstructor for MonomorphizationVisitor<'_> {
                 .zip_eq(&evaluated_const_args)
                 .collect();
 
-            // Function to replace identifier expressions with their corresponding const argument or keep them unchanged.
+            // A global path like `limits::N` can share its last identifier with a const parameter.
             let replace_identifier = |expr: &Expression| match expr {
-                Expression::Path(path) => const_param_map
-                    .get(&path.identifier().name)
-                    .map_or(Expression::Path(path.clone()), |&expr| expr.clone()),
+                Expression::Path(path) if path.is_local() => {
+                    const_param_map.get(&path.identifier().name).copied().unwrap_or(expr).clone()
+                }
                 _ => expr.clone(),
             };
 
@@ -237,7 +244,12 @@ impl AstReconstructor for MonomorphizationVisitor<'_> {
             let mut function = replacer.reconstruct_function(callee_fn.clone());
 
             // Now, reconstruct the function to actually monomorphize its content such as generic struct expressions.
+            //
+            // The body is in the unit that defines the function, such as a library, and can call that unit's own
+            // dependencies, which the caller's unit may not import.
+            let caller_unit = std::mem::replace(&mut self.program, callee_loc.program);
             function = self.reconstruct_function(function);
+            self.program = caller_unit;
             function.identifier = Identifier {
                 name: new_callee_path.identifier().name,
                 span: leo_span::Span::default(),

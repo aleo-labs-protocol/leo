@@ -540,11 +540,21 @@ impl Value {
     }
 
     pub fn cast(&self, ty: &TypeKind) -> Option<Self> {
-        let literal_ty = match ty {
+        let literal_ty = Self::cast_literal_type(ty)?;
+        let literal: &SvmLiteral = self.try_as_ref()?;
+
+        Some(literal.cast(literal_ty).ok()?.into())
+    }
+
+    /// The literal type a compile-time cast to `ty` evaluates to, or `None` if `cast` does not
+    /// evaluate casts to `ty` (for example `dyn record`).
+    pub fn cast_literal_type(ty: &TypeKind) -> Option<LiteralType> {
+        Some(match ty {
             TypeKind::Address => LiteralType::Address,
             TypeKind::Boolean => LiteralType::Boolean,
             TypeKind::Field => LiteralType::Field,
             TypeKind::Group => LiteralType::Group,
+            TypeKind::Identifier => LiteralType::Identifier,
             TypeKind::Integer(IntegerType::U8) => LiteralType::U8,
             TypeKind::Integer(IntegerType::U16) => LiteralType::U16,
             TypeKind::Integer(IntegerType::U32) => LiteralType::U32,
@@ -559,11 +569,7 @@ impl Value {
             TypeKind::Signature => LiteralType::Signature,
             TypeKind::String => LiteralType::String,
             _ => return None,
-        };
-
-        let literal: &SvmLiteral = self.try_as_ref()?;
-
-        Some(literal.cast(literal_ty).ok()?.into())
+        })
     }
 
     pub fn cast_lossy(&self, ty: &LiteralType) -> Option<Self> {
@@ -612,6 +618,14 @@ impl Value {
             _ => return None,
         };
         Some(value)
+    }
+
+    /// Restore the nominal type of a projected struct from its reconstructed expression.
+    pub fn with_projection_type(mut self, expression: &Expression) -> Self {
+        if let Expression::Composite(composite) = expression {
+            self.id = Some(composite.path.expect_global_location().clone());
+        }
+        self
     }
 
     pub fn array_index(&self, i: usize) -> Option<Self> {

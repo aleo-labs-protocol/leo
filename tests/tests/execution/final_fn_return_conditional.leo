@@ -1,6 +1,5 @@
 /*
 seed = 123456789
-min_height = 16
 
 [case]
 program = "final_fn_return_conditional.aleo"

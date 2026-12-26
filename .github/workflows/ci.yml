@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches: [master]
+  schedule:
+    - cron: '17 6 * * *'
   workflow_dispatch:
 
 permissions:
@@ -19,6 +21,7 @@ env:
 
 jobs:
   changes:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     outputs:
       scope: ${{ steps.scope.outputs.scope }}
@@ -59,8 +62,21 @@ jobs:
   linux-tests:
     name: linux-workspace-tests
     needs: changes
-    if: needs.changes.outputs.scope == 'full'
-    runs-on: ubuntu-24.04
+    # The nightly run uses hosted runners, and saves the Rust and snarkOS caches that fork and
+    # Dependabot pull requests restore: master's runs are on the fleet, which saves none.
+    if: &linux-if >-
+      ${{ !cancelled() && (needs.changes.outputs.scope == 'full' ||
+      (github.event_name == 'schedule' && github.repository == 'aleo-labs-protocol/leo')) }}
+    # The fleet: this repository's own pull requests, except Dependabot's, and master. A fork's
+    # pull request, Dependabot's, and any copy of this repository use a hosted runner. The org's
+    # fleet starter boots boxes when a fleet job is queued, so no job here starts them.
+    runs-on: &linux-runner >-
+      ${{ fromJSON(
+      github.repository == 'aleo-labs-protocol/leo' &&
+      (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/master') ||
+       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
+        github.event.pull_request.user.login != 'dependabot[bot]')) &&
+      '["self-hosted", "linux", "x64", "cpu"]' || '["ubuntu-24.04"]') }}
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
@@ -72,6 +88,14 @@ jobs:
           cache-key: linux-ci-only-testnet
           nextest: 'true'
           snarkos: 'true'
+      # A box keeps /tmp between jobs; RUNNER_TEMP is emptied after each one.
+      - name: Use a temporary directory of this job's own
+        if: runner.environment == 'self-hosted'
+        run: |
+          tmpdir="$(mktemp -d "$RUNNER_TEMP/leo-XXXXXXXX")"
+          # Stop CLI fixtures from loading the runner's .env from a parent directory.
+          touch "$tmpdir/.env"
+          echo "TMPDIR=$tmpdir" >> "$GITHUB_ENV"
       - name: Build the workspace tests
         run: |
           ulimit -n 65536
@@ -84,17 +108,15 @@ jobs:
           start=$SECONDS
           cargo nextest run --all --locked --cargo-profile ci --features only_testnet --verbose
           echo "Linux test execution: $((SECONDS - start)) seconds." >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: linux-test-mismatches
           path: tests/mismatches
           if-no-files-found: ignore
 
-  macos-tests:
-    name: macos-workspace-tests
-    needs: changes
-    if: needs.changes.outputs.scope == 'full'
+  test-macos:
+    if: (github.event_name == 'schedule' && github.repository == 'aleo-labs-protocol/leo') || github.event_name == 'workflow_dispatch'
     runs-on: macos-26
     timeout-minutes: 90
     defaults:
@@ -124,17 +146,15 @@ jobs:
           start=$SECONDS
           cargo nextest run --all --locked --cargo-profile ci --features only_testnet --verbose
           echo "$RUNNER_OS test execution: $((SECONDS - start)) seconds." >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: macos-test-mismatches
           path: tests/mismatches
           if-no-files-found: ignore
 
-  windows-tests:
-    name: windows-workspace-tests
-    needs: changes
-    if: needs.changes.outputs.scope == 'full'
+  test-windows:
+    if: (github.event_name == 'schedule' && github.repository == 'aleo-labs-protocol/leo') || github.event_name == 'workflow_dispatch'
     runs-on: windows-2025
     env:
       RUST_MIN_STACK: '16777216'
@@ -163,7 +183,7 @@ jobs:
           start=$SECONDS
           cargo nextest run --all --locked --cargo-profile ci --features only_testnet --verbose
           echo "$RUNNER_OS test execution: $((SECONDS - start)) seconds." >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: windows-test-mismatches
@@ -185,20 +205,20 @@ jobs:
           components: rustfmt
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/cache@v6
         with:
           path: ~/.npm
-          key: tree-sitter-cli-0.25.10-${{ runner.os }}-${{ runner.arch }}
+          key: tree-sitter-cli-0.27.2-${{ runner.os }}-${{ runner.arch }}
       - run: cargo +nightly fmt --all -- --check
-      - run: npx --yes tree-sitter-cli@0.25.10 test
+      - run: npx --yes tree-sitter-cli@0.27.2 test
         working-directory: tree-sitter
 
   rust-checks:
     name: ${{ matrix.check }}
     needs: changes
-    if: needs.changes.outputs.scope == 'full'
-    runs-on: ubuntu-24.04
+    if: *linux-if
+    runs-on: *linux-runner
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -226,9 +246,14 @@ jobs:
         env:
           RUSTDOCFLAGS: --enable-index-page -Zunstable-options
           RUSTC_BOOTSTRAP: '1'
-        run: cargo doc --no-deps --document-private-items --workspace
+        # On a box, target/ persists between jobs. rustdoc locks doc/ while it rewrites the
+        # search index of everything in it, so a doc/ left by earlier jobs slows every crate.
+        run: |
+          cargo clean --doc
+          cargo doc --no-deps --document-private-items --workspace
 
   docs-lint:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -237,18 +262,18 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
       - uses: actions/cache@v6
         with:
           path: ~/.npm
-          key: docs-lint-mdlint-0.47.0-mlc-3.14.2
+          key: docs-lint-mdlint-0.50.1-mlc-3.15.0
       - name: Check Markdown
-        run: npx --yes markdownlint-cli@0.47.0 --config .markdownlint.yaml 'documentation/**/*.md'
+        run: npx --yes markdownlint-cli@0.50.1 --config .markdownlint.yaml 'documentation/**/*.md'
       - name: Check documentation links
         run: |
           rc=0
           while IFS= read -r -d '' file; do
-            npx --yes markdown-link-check@3.14.2 --config .mlc_config.json --quiet "$file" || rc=1
+            npx --yes markdown-link-check@3.15.0 --config .mlc_config.json --quiet "$file" || rc=1
           done < <(find documentation -name '*.md' -print0)
           exit "$rc"
 
@@ -267,7 +292,7 @@ jobs:
           cache-key: leo-executable-default
       - name: Build the default-feature CLI
         run: cargo install --path crates/leo --root "$RUNNER_TEMP/leo" --locked --force
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: leo-executable
           path: ${{ runner.temp }}/leo/bin/leo
@@ -302,7 +327,7 @@ jobs:
         with:
           submodules: recursive
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         if: steps.selected.outputs.run == 'true'
         with:
           name: leo-executable
@@ -329,7 +354,7 @@ jobs:
   code-quality:
     name: code-quality
     needs: [changes, code-style, rust-checks, docs-lint]
-    if: always()
+    if: always() && github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     steps:
       - name: Check required results
@@ -351,7 +376,7 @@ jobs:
   test-linux:
     name: test-linux
     needs: [changes, linux-tests]
-    if: always()
+    if: always() && github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     steps:
       - name: Check Linux results
@@ -363,40 +388,10 @@ jobs:
           test "$CHANGES_RESULT" = success
           if [ "$SCOPE" = full ]; then test "$TEST_RESULT" = success; fi
 
-  test-macos:
-    name: test-macos
-    needs: [changes, macos-tests]
-    if: always()
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Check macOS results
-        env:
-          CHANGES_RESULT: ${{ needs.changes.result }}
-          SCOPE: ${{ needs.changes.outputs.scope }}
-          TEST_RESULT: ${{ needs.macos-tests.result }}
-        run: |
-          test "$CHANGES_RESULT" = success
-          if [ "$SCOPE" = full ]; then test "$TEST_RESULT" = success; fi
-
-  test-windows:
-    name: test-windows
-    needs: [changes, windows-tests]
-    if: always()
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Check Windows results
-        env:
-          CHANGES_RESULT: ${{ needs.changes.result }}
-          SCOPE: ${{ needs.changes.outputs.scope }}
-          TEST_RESULT: ${{ needs.windows-tests.result }}
-        run: |
-          test "$CHANGES_RESULT" = success
-          if [ "$SCOPE" = full ]; then test "$TEST_RESULT" = success; fi
-
   leo-executable:
     name: leo-executable
     needs: [changes, build-leo, cli-checks]
-    if: always()
+    if: always() && github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     steps:
       - name: Check CLI results

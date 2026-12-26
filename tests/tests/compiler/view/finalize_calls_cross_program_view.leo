@@ -21,10 +21,21 @@ import data.aleo;
 program caller.aleo {
     mapping totals: address => u64;
 
-    fn cache_total(addr: address) -> Final {
+    fn call_after_empty_loop(x: u32) -> u32 {
+        for i in 0u8..0u8 {
+            if x == 0u32 {
+                return 0u32;
+            }
+        }
+        return data.aleo::dummy(x);
+    }
+
+    fn cache_total(addr: address, refresh: bool) -> Final {
         return final {
-            let bal: u64 = data.aleo::get_balance(addr);
-            Mapping::set(totals, addr, bal + 100u64);
+            if refresh {
+                let bal: u64 = data.aleo::get_balance(addr);
+                Mapping::set(totals, addr, bal + 100u64);
+            }
         };
     }
 

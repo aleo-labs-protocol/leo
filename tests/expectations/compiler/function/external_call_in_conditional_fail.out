@@ -1,0 +1,18 @@
+[ETYC0372198] Error: external entry calls cannot depend on a condition
+   ╭─[ compiler-test:8:38 ]
+   │
+ 8 │             let t: dep.aleo::Token = dep.aleo::mint(to, amt);
+   │ 
+   │ Help: If the call must run on every path, make it before the condition. Otherwise, use a separate entry point for the path that needs the call.
+   │ 
+   │ Note: An external entry call compiles to an unconditional AVM `call` and would execute even on paths that skip the call in Leo.
+───╯
+[ETYC0372198] Error: external entry calls cannot depend on a condition
+    ╭─[ compiler-test:18:34 ]
+    │
+ 18 │         let t: dep.aleo::Token = dep.aleo::mint(to, amt);
+    │ 
+    │ Help: If the call must run on every path, make it before the condition. Otherwise, use a separate entry point for the path that needs the call.
+    │ 
+    │ Note: An external entry call compiles to an unconditional AVM `call` and would execute even on paths that skip the call in Leo.
+────╯

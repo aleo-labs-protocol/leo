@@ -34,6 +34,9 @@ impl Value {
     /// fail when comparing values of different types,
     /// rather than just returning false.
     pub fn eq(&self, rhs: &Self) -> Result<bool, String> {
+        if self.id.is_some() != rhs.id.is_some() {
+            return Err("cannot compare values with missing type information".into());
+        }
         if self.id != rhs.id {
             return Ok(false);
         }
@@ -475,19 +478,28 @@ fn evaluate_binary_inner(
             };
             value
         }
-        BinaryOperation::DivWrapped => match (lhs, rhs) {
-            (SvmLiteralParam::U8(x), SvmLiteralParam::U8(y)) if **y != 0 => (*x).wrapping_div(**y).into(),
-            (SvmLiteralParam::U16(x), SvmLiteralParam::U16(y)) if **y != 0 => (*x).wrapping_div(**y).into(),
-            (SvmLiteralParam::U32(x), SvmLiteralParam::U32(y)) if **y != 0 => (*x).wrapping_div(**y).into(),
-            (SvmLiteralParam::U64(x), SvmLiteralParam::U64(y)) if **y != 0 => (*x).wrapping_div(**y).into(),
-            (SvmLiteralParam::U128(x), SvmLiteralParam::U128(y)) if **y != 0 => (*x).wrapping_div(**y).into(),
-            (SvmLiteralParam::I8(x), SvmLiteralParam::I8(y)) if **y != 0 => (*x).wrapping_div(**y).into(),
-            (SvmLiteralParam::I16(x), SvmLiteralParam::I16(y)) if **y != 0 => (*x).wrapping_div(**y).into(),
-            (SvmLiteralParam::I32(x), SvmLiteralParam::I32(y)) if **y != 0 => (*x).wrapping_div(**y).into(),
-            (SvmLiteralParam::I64(x), SvmLiteralParam::I64(y)) if **y != 0 => (*x).wrapping_div(**y).into(),
-            (SvmLiteralParam::I128(x), SvmLiteralParam::I128(y)) if **y != 0 => (*x).wrapping_div(**y).into(),
-            _ => return Err("Type error".into()),
-        },
+        BinaryOperation::DivWrapped => {
+            let Some(value) = (match (lhs, rhs) {
+                (SvmLiteralParam::U8(x), SvmLiteralParam::U8(y)) => (**y != 0).then(|| (*x).wrapping_div(**y).into()),
+                (SvmLiteralParam::U16(x), SvmLiteralParam::U16(y)) => (**y != 0).then(|| (*x).wrapping_div(**y).into()),
+                (SvmLiteralParam::U32(x), SvmLiteralParam::U32(y)) => (**y != 0).then(|| (*x).wrapping_div(**y).into()),
+                (SvmLiteralParam::U64(x), SvmLiteralParam::U64(y)) => (**y != 0).then(|| (*x).wrapping_div(**y).into()),
+                (SvmLiteralParam::U128(x), SvmLiteralParam::U128(y)) => {
+                    (**y != 0).then(|| (*x).wrapping_div(**y).into())
+                }
+                (SvmLiteralParam::I8(x), SvmLiteralParam::I8(y)) => (**y != 0).then(|| (*x).wrapping_div(**y).into()),
+                (SvmLiteralParam::I16(x), SvmLiteralParam::I16(y)) => (**y != 0).then(|| (*x).wrapping_div(**y).into()),
+                (SvmLiteralParam::I32(x), SvmLiteralParam::I32(y)) => (**y != 0).then(|| (*x).wrapping_div(**y).into()),
+                (SvmLiteralParam::I64(x), SvmLiteralParam::I64(y)) => (**y != 0).then(|| (*x).wrapping_div(**y).into()),
+                (SvmLiteralParam::I128(x), SvmLiteralParam::I128(y)) => {
+                    (**y != 0).then(|| (*x).wrapping_div(**y).into())
+                }
+                _ => return Err("Type error".into()),
+            }) else {
+                return Err("div by zero".into());
+            };
+            value
+        }
         BinaryOperation::Eq => unreachable!("This case was handled above"),
         BinaryOperation::Gte => match (lhs, rhs) {
             (SvmLiteralParam::U8(x), SvmLiteralParam::U8(y)) => (*x >= *y).into(),
@@ -700,19 +712,28 @@ fn evaluate_binary_inner(
             value
         }
 
-        BinaryOperation::RemWrapped => match (lhs, rhs) {
-            (SvmLiteralParam::U8(x), SvmLiteralParam::U8(y)) if **y != 0 => (*x).wrapping_rem(**y).into(),
-            (SvmLiteralParam::U16(x), SvmLiteralParam::U16(y)) if **y != 0 => (*x).wrapping_rem(**y).into(),
-            (SvmLiteralParam::U32(x), SvmLiteralParam::U32(y)) if **y != 0 => (*x).wrapping_rem(**y).into(),
-            (SvmLiteralParam::U64(x), SvmLiteralParam::U64(y)) if **y != 0 => (*x).wrapping_rem(**y).into(),
-            (SvmLiteralParam::U128(x), SvmLiteralParam::U128(y)) if **y != 0 => (*x).wrapping_rem(**y).into(),
-            (SvmLiteralParam::I8(x), SvmLiteralParam::I8(y)) if **y != 0 => (*x).wrapping_rem(**y).into(),
-            (SvmLiteralParam::I16(x), SvmLiteralParam::I16(y)) if **y != 0 => (*x).wrapping_rem(**y).into(),
-            (SvmLiteralParam::I32(x), SvmLiteralParam::I32(y)) if **y != 0 => (*x).wrapping_rem(**y).into(),
-            (SvmLiteralParam::I64(x), SvmLiteralParam::I64(y)) if **y != 0 => (*x).wrapping_rem(**y).into(),
-            (SvmLiteralParam::I128(x), SvmLiteralParam::I128(y)) if **y != 0 => (*x).wrapping_rem(**y).into(),
-            _ => return Err("Type error".into()),
-        },
+        BinaryOperation::RemWrapped => {
+            let Some(value) = (match (lhs, rhs) {
+                (SvmLiteralParam::U8(x), SvmLiteralParam::U8(y)) => (**y != 0).then(|| (*x).wrapping_rem(**y).into()),
+                (SvmLiteralParam::U16(x), SvmLiteralParam::U16(y)) => (**y != 0).then(|| (*x).wrapping_rem(**y).into()),
+                (SvmLiteralParam::U32(x), SvmLiteralParam::U32(y)) => (**y != 0).then(|| (*x).wrapping_rem(**y).into()),
+                (SvmLiteralParam::U64(x), SvmLiteralParam::U64(y)) => (**y != 0).then(|| (*x).wrapping_rem(**y).into()),
+                (SvmLiteralParam::U128(x), SvmLiteralParam::U128(y)) => {
+                    (**y != 0).then(|| (*x).wrapping_rem(**y).into())
+                }
+                (SvmLiteralParam::I8(x), SvmLiteralParam::I8(y)) => (**y != 0).then(|| (*x).wrapping_rem(**y).into()),
+                (SvmLiteralParam::I16(x), SvmLiteralParam::I16(y)) => (**y != 0).then(|| (*x).wrapping_rem(**y).into()),
+                (SvmLiteralParam::I32(x), SvmLiteralParam::I32(y)) => (**y != 0).then(|| (*x).wrapping_rem(**y).into()),
+                (SvmLiteralParam::I64(x), SvmLiteralParam::I64(y)) => (**y != 0).then(|| (*x).wrapping_rem(**y).into()),
+                (SvmLiteralParam::I128(x), SvmLiteralParam::I128(y)) => {
+                    (**y != 0).then(|| (*x).wrapping_rem(**y).into())
+                }
+                _ => return Err("Type error".into()),
+            }) else {
+                return Err("rem by zero".into());
+            };
+            value
+        }
 
         BinaryOperation::Shl => {
             let rhs: u32 = match rhs {

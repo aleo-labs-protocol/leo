@@ -1,0 +1,12 @@
+program gn_main.aleo;
+
+struct Pair__LPGrTyGejis:
+    x as u32;
+
+function main:
+    output 2u32 as u32.private;
+
+constructor:
+    assert.eq edition 0u16;
+status: success
+output: 2u32
