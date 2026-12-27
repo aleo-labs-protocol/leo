@@ -491,7 +491,7 @@ fn handle_view<A: Aleo>(
     })) {
         Ok(Ok(resp)) => resp,
         Ok(Err(e)) => return failed(format!("{e}")),
-        Err(e) => return failed(format!("{e:?}")),
+        Err(payload) => return failed(panic_message(&*payload)),
     };
     let output = match output_values(&response) {
         Ok(output) => output,
@@ -520,14 +520,14 @@ fn handle_transition<A: Aleo>(
         match catch_unwind(AssertUnwindSafe(|| vm.authorize(private_key, program_id, function_id, inputs, rng))) {
             Ok(Ok(auth)) => auth,
             Ok(Err(e)) => return failed(format!("{e}")),
-            Err(e) => return failed(format!("{e:?}")),
+            Err(payload) => return failed(panic_message(&*payload)),
         };
 
     // --- catch panics from evaluate ---
     let response = match catch_unwind(AssertUnwindSafe(|| vm.process().evaluate::<A>(authorization))) {
         Ok(Ok(resp)) => resp,
         Ok(Err(e)) => return failed(format!("{e}")),
-        Err(e) => return failed(format!("{e:?}")),
+        Err(payload) => return failed(panic_message(&*payload)),
     };
 
     let outputs = response.outputs();
@@ -540,6 +540,11 @@ fn handle_transition<A: Aleo>(
         outcome: Outcome { program_name: case.program_name.clone(), function: case.function.clone(), output },
         status: EvaluationStatus::Success,
     }
+}
+
+/// Returns the message of a caught panic. snarkVM halts have their own payload type, which is not a string.
+fn panic_message(payload: &(dyn Any + Send)) -> String {
+    snarkvm::utilities::panic_message(payload).unwrap_or("Unknown panic payload").to_string()
 }
 
 /// Build a `Failed` outcome carrying `e` for the given case.
@@ -814,17 +819,13 @@ fn run_with_ledger_for<A: Aleo>(
                 });
 
                 if let Err(payload) = execute_output {
-                    let s1 = payload.downcast_ref::<&str>().map(|s| s.to_string());
-                    let s2 = payload.downcast_ref::<String>().cloned();
-                    let s = s1.or(s2).unwrap_or_else(|| "Unknown panic payload".to_string());
-
                     case_outcomes.push(ExecutionOutcome {
                         outcome: Outcome {
                             program_name: case.program_name.clone(),
                             function: case.function.clone(),
                             output: Value::make_unit(),
                         },
-                        status: ExecutionStatus::Halted(s),
+                        status: ExecutionStatus::Halted(panic_message(&*payload)),
                         verified: false,
                         execution: "".to_string(),
                     });

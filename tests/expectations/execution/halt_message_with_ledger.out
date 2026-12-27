@@ -1,0 +1,22 @@
+program halt_message_with_ledger.aleo;
+
+mapping amounts:
+    key as u8.public;
+    value as u8.public;
+
+function checked_sub:
+    input r0 as u8.private;
+    sub 0u8 r0 into r1;
+    async checked_sub r1 into r2;
+    output r2 as halt_message_with_ledger.aleo/checked_sub.future;
+
+finalize checked_sub:
+    input r0 as u8.public;
+    set r0 into amounts[0u8];
+
+constructor:
+    assert.eq edition 0u16;
+verified: false
+status: halted (Integer subtraction failed on: 0u8 and 1u8)
+
+
