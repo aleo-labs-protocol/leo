@@ -153,22 +153,12 @@ impl Workspace {
         }
     }
 
-    /// Find a member by directory name or program name (with or without `.aleo` suffix).
+    /// Find a member by its unique directory name or its program name (with or without the `.aleo` suffix).
     pub fn find_member(&self, name: &str) -> Option<&PathBuf> {
-        // Try matching by directory basename.
-        if let Some(pos) = self.member_paths.iter().position(|p| p.file_name().and_then(|n| n.to_str()) == Some(name)) {
-            return Some(&self.member_paths[pos]);
-        }
-        // Try matching by program name (exact or with/without .aleo).
-        let name_with_aleo = if name.ends_with(".aleo") { name.to_string() } else { format!("{name}.aleo") };
-        let name_without_aleo = name.strip_suffix(".aleo").unwrap_or(name);
-        self.member_names.iter().zip(self.member_paths.iter()).find_map(|(prog_name, path)| {
-            if prog_name == name || prog_name == &name_with_aleo || prog_name == name_without_aleo {
-                Some(path)
-            } else {
-                None
-            }
-        })
+        let members =
+            self.member_paths.iter().zip(&self.member_names).map(|(path, name)| (path.as_path(), name.as_str()));
+        let index = find_member_index(name, members)?;
+        Some(&self.member_paths[index])
     }
 
     /// Check whether a given canonicalized path is one of the member directories.
@@ -345,104 +335,52 @@ fn load_member_record(root: &Path, entry: &str) -> Result<(PathBuf, String)> {
     Ok((canonical, member_manifest.program.clone()))
 }
 
-/// Determine the build order for workspace members by analysing cross-member
-/// local dependencies.
-///
-/// Each member's `Manifest` is read to find `Location::Local` dependencies
-/// whose paths resolve to other workspace member directories. Edges are added
-/// to a `DiGraph` from dependent to dependency, and the graph is topologically
-/// sorted so that dependencies appear before the members that depend on them.
+fn find_member_index<'a>(name: &str, mut members: impl Iterator<Item = (&'a Path, &'a str)> + Clone) -> Option<usize> {
+    let mut directories =
+        members.clone().enumerate().filter(|(_, (path, _))| path.file_name().is_some_and(|dir| dir == name));
+    if let Some((index, _)) = directories.next()
+        && directories.next().is_none()
+    {
+        return Some(index);
+    }
+    let name = crate::bare_unit_name(name);
+    members.position(|(_, program)| crate::bare_unit_name(program) == name)
+}
+
+/// Order workspace members so their local and workspace dependencies come first.
 fn order_members(members: &[(PathBuf, String)]) -> Result<Vec<(PathBuf, String)>> {
-    // If there are 0 or 1 members, no ordering is needed.
     if members.len() <= 1 {
         return Ok(members.to_vec());
     }
 
-    let mut graph = DiGraph::<String>::new(Default::default());
+    let mut graph = DiGraph::new((0..members.len()).collect());
+    let index_by_path: std::collections::HashMap<_, _> =
+        members.iter().enumerate().map(|(i, (path, _))| (path.as_path(), i)).collect();
 
-    // Index members by canonical path for quick lookup.
-    let path_to_dir_name: std::collections::HashMap<&Path, &str> = members
-        .iter()
-        .filter_map(|(path, _)| {
-            let dir_name = path.file_name()?.to_str()?;
-            Some((path.as_path(), dir_name))
-        })
-        .collect();
-
-    // Add all members as nodes.
-    for (path, _) in members {
-        let dir_name = path.file_name().and_then(|n| n.to_str()).unwrap_or_default();
-        graph.add_node(dir_name.to_string());
-    }
-
-    // Also index members by program name for workspace dep lookup.
-    let name_to_dir_name: std::collections::HashMap<&str, &str> = members
-        .iter()
-        .filter_map(|(path, prog_name)| {
-            let dir_name = path.file_name()?.to_str()?;
-            Some((prog_name.as_str(), dir_name))
-        })
-        .collect();
-
-    // Scan each member's manifest for local/workspace dependencies pointing to other members.
-    for (member_path, _) in members {
-        let member_dir_name = member_path.file_name().and_then(|n| n.to_str()).unwrap_or_default();
-        let manifest_path = member_path.join(MANIFEST_FILENAME);
-        let manifest = Manifest::read_from_file(&manifest_path)?;
-
+    for (index, (member_path, _)) in members.iter().enumerate() {
+        let manifest = Manifest::read_from_file(member_path.join(MANIFEST_FILENAME))?;
         for dep in manifest.dependencies.iter().flatten() {
-            let dep_dir_name = match dep.location {
+            let dependency = match dep.location {
                 Location::Local => {
-                    let Some(dep_path) = &dep.path else { continue };
-                    let resolved = if dep_path.is_absolute() { dep_path.clone() } else { member_path.join(dep_path) };
-                    let Ok(canonical) = resolved.canonicalize() else { continue };
-                    let Some(&name) = path_to_dir_name.get(canonical.as_path()) else { continue };
-                    name
+                    let Some(path) = &dep.path else { continue };
+                    let Ok(path) = member_path.join(path).canonicalize() else { continue };
+                    index_by_path.get(path.as_path()).copied()
                 }
                 Location::Workspace => {
-                    // Match by directory basename or program name.
-                    if let Some(&name) = path_to_dir_name.values().find(|&&n| {
-                        n == dep.name
-                            || format!("{n}.aleo") == dep.name
-                            || dep.name.strip_suffix(".aleo").is_some_and(|s| s == n)
-                    }) {
-                        name
-                    } else if let Some(&name) = name_to_dir_name.get(dep.name.as_str()) {
-                        name
-                    } else {
-                        // Also try with/without .aleo suffix on program name.
-                        let alt = if dep.name.ends_with(".aleo") {
-                            dep.name.strip_suffix(".aleo").unwrap().to_string()
-                        } else {
-                            format!("{}.aleo", dep.name)
-                        };
-                        let Some(&name) = name_to_dir_name.get(alt.as_str()) else { continue };
-                        name
-                    }
+                    find_member_index(&dep.name, members.iter().map(|(path, name)| (path.as_path(), name.as_str())))
                 }
-                _ => continue,
+                _ => None,
             };
-            graph.add_edge(member_dir_name.to_string(), dep_dir_name.to_string());
+            if let Some(dependency) = dependency {
+                graph.add_edge(index, dependency);
+            }
         }
     }
 
     let ordered = graph.post_order().map_err(|_| {
         errors::workspace_manifest_error("workspace.json", "circular dependency between workspace members")
     })?;
-
-    // Map the ordered directory names back to (path, program_name) pairs.
-    let name_to_member: std::collections::HashMap<&str, &(PathBuf, String)> = members
-        .iter()
-        .filter_map(|entry| {
-            let dir_name = entry.0.file_name()?.to_str()?;
-            Some((dir_name, entry))
-        })
-        .collect();
-
-    Ok(ordered
-        .iter()
-        .filter_map(|dir_name| name_to_member.get(dir_name.as_str()).map(|e| (e.0.clone(), e.1.clone())))
-        .collect())
+    Ok(ordered.into_iter().map(|index| members[index].clone()).collect())
 }
 
 #[cfg(test)]
@@ -588,6 +526,47 @@ mod tests {
         let alpha_pos = names.iter().position(|n| *n == "alpha.aleo").unwrap();
         let beta_pos = names.iter().position(|n| *n == "beta.aleo").unwrap();
         assert!(alpha_pos < beta_pos, "alpha should be ordered before beta");
+
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn workspace_keeps_members_with_the_same_directory_name() {
+        let dir = crate::test_util::unique_dir("workspace_same_directory_name");
+        let alpha = dir.join("left/app");
+        let beta = dir.join("right/app");
+        crate::test_util::write_program(&alpha, "alpha.aleo", "[]");
+        crate::test_util::write_program(&beta, "beta.aleo", "[]");
+        create_workspace(&dir, &["left/app", "right/app"]);
+
+        let ws = Workspace::from_directory(&dir).unwrap().unwrap();
+        assert_eq!(ws.member_paths.len(), 2);
+        assert_eq!(ws.find_member("alpha"), Some(&alpha.canonicalize().unwrap()));
+        assert_eq!(ws.find_member("beta"), Some(&beta.canonicalize().unwrap()));
+        assert_eq!(ws.find_member("app"), None);
+
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn workspace_orders_members_with_the_same_directory_name() {
+        let dir = crate::test_util::unique_dir("workspace_same_directory_name_order");
+        let provider = dir.join("left/app");
+        let consumer = dir.join("right/app");
+        crate::test_util::write_program(&provider, "app.aleo", "[]");
+        create_workspace(&dir, &["right/app", "left/app"]);
+
+        for deps in [
+            r#"[{"name":"app.aleo","location":"local","path":"../../left/app"}]"#,
+            r#"[{"name":"app.aleo","location":"workspace"}]"#,
+            r#"[{"name":"app","location":"workspace"}]"#,
+        ] {
+            crate::test_util::write_program(&consumer, "consumer.aleo", deps);
+            let ws = Workspace::from_directory(&dir).unwrap().unwrap();
+            assert_eq!(ws.member_names, ["app.aleo", "consumer.aleo"]);
+            assert_eq!(ws.member_paths, [provider.canonicalize().unwrap(), consumer.canonicalize().unwrap()]);
+            assert_eq!(ws.find_member("app"), Some(&ws.member_paths[0]));
+        }
 
         std::fs::remove_dir_all(&dir).unwrap();
     }
