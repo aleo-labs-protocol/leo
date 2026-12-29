@@ -198,11 +198,11 @@ leo clean -p swap
 
 The flag accepts any of:
 
-- The member's directory name (for example, `token`)
+- The member's directory name if it is unique in the workspace (for example, `token`)
 - The program name with `.aleo` suffix (for example, `token.aleo`)
 - The program name without suffix (for example, `token`)
 
-If the name does not match any workspace member, Leo reports an error and suggests checking the `members` list in `workspace.json`.
+If two member paths end in the same directory name, use their program names to select them. If the name does not match any workspace member, Leo reports an error and suggests checking the `members` list in `workspace.json`.
 
 ## Example
 
