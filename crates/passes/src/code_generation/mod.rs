@@ -66,7 +66,7 @@ impl GeneratedPrograms {
     }
 
     /// Returns mutable references to all statement lists across all functions/closures/finalizes/constructors.
-    pub fn for_each_statement_list(&mut self, mut f: impl FnMut(&mut Vec<AleoStmt>, usize, bool)) {
+    pub fn for_each_statement_list(&mut self, mut f: impl FnMut(&mut Vec<AleoStmt>, &[AleoInput], bool)) {
         for (_, program) in &mut self.imports {
             program.for_each_statement_list(&mut f);
         }
@@ -142,30 +142,30 @@ pub struct AleoProgram {
 
 impl AleoProgram {
     /// Calls `f` for each statement list in the program (closures, functions, finalizes, constructor).
-    /// The second argument to `f` is the number of input registers for that function.
+    /// The second argument to `f` is the slice of input declarations for that function.
     /// The third is whether snarkVM requires the body to have at least one instruction besides outputs.
-    pub fn for_each_statement_list(&mut self, f: &mut impl FnMut(&mut Vec<AleoStmt>, usize, bool)) {
+    pub fn for_each_statement_list(&mut self, f: &mut impl FnMut(&mut Vec<AleoStmt>, &[AleoInput], bool)) {
         for functional in &mut self.functions {
             match functional {
                 AleoFunctional::Closure(c) => {
-                    f(&mut c.statements, c.inputs.len(), true);
+                    f(&mut c.statements, &c.inputs, true);
                 }
                 AleoFunctional::Function(fun) => {
-                    f(&mut fun.statements, fun.inputs.len(), false);
+                    f(&mut fun.statements, &fun.inputs, false);
                     if let Some(fin) = &mut fun.finalize {
-                        f(&mut fin.statements, fin.inputs.len(), true);
+                        f(&mut fin.statements, &fin.inputs, true);
                     }
                 }
                 AleoFunctional::Finalize(fin) => {
-                    f(&mut fin.statements, fin.inputs.len(), true);
+                    f(&mut fin.statements, &fin.inputs, true);
                 }
                 AleoFunctional::View(v) => {
-                    f(&mut v.statements, v.inputs.len(), false);
+                    f(&mut v.statements, &v.inputs, false);
                 }
             }
         }
         if let Some(constructor) = &mut self.constructor {
-            f(&mut constructor.statements, 0, true);
+            f(&mut constructor.statements, &[], true);
         }
     }
 }
@@ -408,8 +408,8 @@ impl Display for AleoFinalize {
 
 #[derive(Debug)]
 pub struct AleoInput {
-    register: AleoReg,
-    type_: AleoType,
+    pub(crate) register: AleoReg,
+    pub(crate) type_: AleoType,
     visibility: Option<AleoVisibility>,
 }
 impl Display for AleoInput {

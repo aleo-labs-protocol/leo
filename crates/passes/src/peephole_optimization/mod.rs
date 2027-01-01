@@ -27,7 +27,7 @@
 //! - **Register renumbering**: compacts register indices after instruction removal.
 //! - **Empty body padding**: adds a dummy assert to a body left without the instruction it needs.
 
-use crate::{AleoExpr, AleoReg, AleoStmt, AleoType, CompiledPrograms, GeneratedPrograms, Pass};
+use crate::{AleoExpr, AleoInput, AleoReg, AleoStmt, AleoType, CompiledPrograms, GeneratedPrograms, Pass};
 
 use leo_errors::Result;
 
@@ -42,12 +42,12 @@ impl Pass for PeepholeOptimizing {
     const NAME: &str = "PeepholeOptimizing";
 
     fn do_pass(mut input: Self::Input, _state: &mut crate::CompilerState) -> Result<Self::Output> {
-        input.for_each_statement_list(|stmts, num_inputs, needs_instruction| {
+        input.for_each_statement_list(|stmts, inputs, needs_instruction| {
             fold_identity_operations(stmts);
             eliminate_trivial_asserts(stmts);
             eliminate_dead_registers(stmts);
-            fold_consecutive_casts(stmts);
-            renumber_registers(stmts, num_inputs);
+            fold_consecutive_casts(stmts, inputs);
+            renumber_registers(stmts, inputs.len());
             if needs_instruction {
                 pad_empty_body(stmts);
             }
@@ -716,7 +716,122 @@ fn eliminate_dead_registers(stmts: &mut Vec<AleoStmt>) {
 
 // Consecutive cast folding
 
-fn fold_consecutive_casts(stmts: &mut Vec<AleoStmt>) {
+fn is_literal_aleo_type(ty: &AleoType) -> bool {
+    matches!(
+        ty,
+        AleoType::Address
+            | AleoType::Boolean
+            | AleoType::Field
+            | AleoType::Group
+            | AleoType::Identifier
+            | AleoType::I8
+            | AleoType::I16
+            | AleoType::I32
+            | AleoType::I64
+            | AleoType::I128
+            | AleoType::U8
+            | AleoType::U16
+            | AleoType::U32
+            | AleoType::U64
+            | AleoType::U128
+            | AleoType::Scalar
+            | AleoType::Signature
+            | AleoType::String
+    )
+}
+
+fn expr_literal_type(expr: &AleoExpr) -> Option<AleoType> {
+    match expr {
+        AleoExpr::Address(_) => Some(AleoType::Address),
+        AleoExpr::Bool(_) => Some(AleoType::Boolean),
+        AleoExpr::Field(_) => Some(AleoType::Field),
+        AleoExpr::Group(_) | AleoExpr::Generator => Some(AleoType::Group),
+        AleoExpr::Identifier(_) => Some(AleoType::Identifier),
+        AleoExpr::Scalar(_) => Some(AleoType::Scalar),
+        AleoExpr::Signature(_) => Some(AleoType::Signature),
+        AleoExpr::String(_) => Some(AleoType::String),
+        AleoExpr::U8(_) => Some(AleoType::U8),
+        AleoExpr::U16(_) => Some(AleoType::U16),
+        AleoExpr::U32(_) => Some(AleoType::U32),
+        AleoExpr::U64(_) => Some(AleoType::U64),
+        AleoExpr::U128(_) => Some(AleoType::U128),
+        AleoExpr::I8(_) => Some(AleoType::I8),
+        AleoExpr::I16(_) => Some(AleoType::I16),
+        AleoExpr::I32(_) => Some(AleoType::I32),
+        AleoExpr::I64(_) => Some(AleoType::I64),
+        AleoExpr::I128(_) => Some(AleoType::I128),
+        _ => None,
+    }
+}
+
+fn expr_known_type(expr: &AleoExpr, reg_types: &HashMap<AleoReg, AleoType>) -> Option<AleoType> {
+    match expr {
+        AleoExpr::Reg(reg) => reg_types.get(reg).cloned(),
+        other => expr_literal_type(other),
+    }
+}
+
+fn collect_known_reg_types(stmts: &[AleoStmt], inputs: &[AleoInput]) -> HashMap<AleoReg, AleoType> {
+    let mut reg_types: HashMap<AleoReg, AleoType> = HashMap::new();
+    for input in inputs {
+        reg_types.insert(input.register.clone(), input.type_.clone());
+    }
+
+    for stmt in stmts {
+        match stmt {
+            AleoStmt::Cast(_, dst, ty)
+            | AleoStmt::Hash(_, _, dst, ty)
+            | AleoStmt::Commit(_, _, _, dst, ty)
+            | AleoStmt::RandChacha(dst, ty)
+            | AleoStmt::Deserialize(_, _, _, dst, ty)
+            | AleoStmt::GetDynamic(_, _, _, _, dst, ty)
+            | AleoStmt::GetOrUseDynamic(_, _, _, _, _, dst, ty)
+            | AleoStmt::GetRecordDynamic(_, _, dst, ty)
+                if is_literal_aleo_type(ty) =>
+            {
+                reg_types.insert(dst.clone(), ty.clone());
+            }
+            AleoStmt::Inv(_, dst) => {
+                reg_types.insert(dst.clone(), AleoType::Field);
+            }
+            AleoStmt::Double(_, dst) | AleoStmt::Sqrt(_, dst) => {
+                reg_types.insert(dst.clone(), AleoType::Group);
+            }
+            AleoStmt::Not(_, dst)
+            | AleoStmt::And(_, _, dst)
+            | AleoStmt::Or(_, _, dst)
+            | AleoStmt::Xor(_, _, dst)
+            | AleoStmt::Nand(_, _, dst)
+            | AleoStmt::Nor(_, _, dst)
+            | AleoStmt::Eq(_, _, dst)
+            | AleoStmt::Neq(_, _, dst)
+            | AleoStmt::Lt(_, _, dst)
+            | AleoStmt::Lte(_, _, dst)
+            | AleoStmt::Gt(_, _, dst)
+            | AleoStmt::Gte(_, _, dst)
+            | AleoStmt::Contains(_, _, dst)
+            | AleoStmt::ContainsDynamic(_, _, _, _, dst)
+            | AleoStmt::SignVerify(_, _, _, dst)
+            | AleoStmt::EcdsaVerify(_, _, _, _, dst)
+            | AleoStmt::SnarkVerify(_, _, _, _, _, dst) => {
+                reg_types.insert(dst.clone(), AleoType::Boolean);
+            }
+            AleoStmt::Ternary(_, if_true, if_false, dst) => {
+                if let (Some(t_ty), Some(f_ty)) =
+                    (expr_known_type(if_true, &reg_types), expr_known_type(if_false, &reg_types))
+                    && t_ty == f_ty
+                {
+                    reg_types.insert(dst.clone(), t_ty);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    reg_types
+}
+
+fn fold_consecutive_casts(stmts: &mut Vec<AleoStmt>, inputs: &[AleoInput]) {
     if stmts.len() < 2 {
         return;
     }
@@ -731,6 +846,8 @@ fn fold_consecutive_casts(stmts: &mut Vec<AleoStmt>) {
             *reg_use_count.entry(reg).or_insert(0) += 1;
         }
     }
+
+    let reg_types = collect_known_reg_types(stmts, inputs);
 
     #[derive(Clone, Copy)]
     enum PrimitiveCastDomain {
@@ -754,19 +871,66 @@ fn fold_consecutive_casts(stmts: &mut Vec<AleoStmt>) {
         }
     };
 
-    let intermediate_accepts_all_final_values = |intermediate: &AleoType, final_target: &AleoType| -> bool {
+    let source_embeds_losslessly = |source: &AleoType, intermediate: &AleoType| -> bool {
         use PrimitiveCastDomain::*;
-        match (primitive_cast_domain(intermediate), primitive_cast_domain(final_target)) {
-            (Some(Signed { bits: intermediate_bits }), Some(Signed { bits: final_bits })) => {
-                intermediate_bits >= final_bits
+        if source == intermediate {
+            return true;
+        }
+        match (source, intermediate) {
+            (AleoType::Boolean, _) if primitive_cast_domain(intermediate).is_some() => true,
+            (AleoType::Group, AleoType::Address) | (AleoType::Address, AleoType::Group) => true,
+            (a, b) => match (primitive_cast_domain(a), primitive_cast_domain(b)) {
+                (Some(Unsigned { bits: src_bits }), Some(Unsigned { bits: mid_bits })) => src_bits <= mid_bits,
+                (Some(Unsigned { bits: src_bits }), Some(Signed { bits: mid_bits })) => src_bits < mid_bits,
+                (Some(Signed { bits: src_bits }), Some(Signed { bits: mid_bits })) => src_bits <= mid_bits,
+                _ => false,
+            },
+        }
+    };
+
+    let can_fold_cast = |source_ty: Option<&AleoType>, intermediate: &AleoType, final_target: &AleoType| -> bool {
+        use PrimitiveCastDomain::*;
+        if !is_literal_aleo_type(intermediate) || !is_literal_aleo_type(final_target) {
+            return false;
+        }
+        if intermediate == final_target {
+            return true;
+        }
+        let Some(source_ty) = source_ty else {
+            return false;
+        };
+        if source_embeds_losslessly(source_ty, intermediate) {
+            return true;
+        }
+        match (
+            primitive_cast_domain(source_ty),
+            primitive_cast_domain(intermediate),
+            primitive_cast_domain(final_target),
+        ) {
+            // Only fold narrowing integer chains when `source` is known to be an integer and
+            // the intermediate cast checks the exact same domain boundary as `source -> final`.
+            // Non-integer sources (`field`, `scalar`, `group`, `address`) can produce an
+            // intermediate integer that does not fit in `final_target` even though casting the
+            // source directly to `final_target` would silently wrap.
+            (Some(Signed { bits: src_bits }), Some(Signed { bits: mid_bits }), Some(Signed { bits: final_bits })) => {
+                src_bits > mid_bits && mid_bits >= final_bits
             }
-            (Some(Signed { bits: intermediate_bits }), Some(Unsigned { bits: final_bits })) => {
-                intermediate_bits > final_bits
+            (Some(Signed { bits: src_bits }), Some(Signed { bits: mid_bits }), Some(Unsigned { bits: final_bits })) => {
+                src_bits > mid_bits && mid_bits > final_bits
             }
-            (Some(Unsigned { bits: intermediate_bits }), Some(Unsigned { bits: final_bits })) => {
-                intermediate_bits >= final_bits
+            (
+                Some(Unsigned { bits: src_bits }),
+                Some(Unsigned { bits: mid_bits }),
+                Some(Unsigned { bits: final_bits }),
+            ) => src_bits > mid_bits && mid_bits >= final_bits,
+            (
+                Some(Unsigned { bits: src_bits }),
+                Some(Unsigned { bits: mid_bits }),
+                Some(Signed { bits: final_bits }),
+            ) => src_bits > mid_bits && mid_bits >= final_bits,
+            (Some(Signed { .. }), Some(Unsigned { bits: mid_bits }), Some(Unsigned { bits: final_bits })) => {
+                mid_bits >= final_bits
             }
-            (Some(Unsigned { .. }), Some(Signed { .. })) => false,
             _ => false,
         }
     };
@@ -781,13 +945,10 @@ fn fold_consecutive_casts(stmts: &mut Vec<AleoStmt>) {
             // The second cast reads from the first cast's destination.
             && let AleoExpr::Reg(inner_reg) = operand
             {
+                let source_ty = expr_known_type(src, &reg_types);
                 inner_reg == r0
                     && reg_use_count.get(r0).copied().unwrap_or(0) == 1
-                    // This source-agnostic fold is only safe when every value
-                    // accepted by the final target is also accepted by the
-                    // intermediate target. Equal bit widths are not enough
-                    // across signed and unsigned primitive domains.
-                    && intermediate_accepts_all_final_values(t1, t2)
+                    && can_fold_cast(source_ty.as_ref(), t1, t2)
             } else {
                 false
             }
