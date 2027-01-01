@@ -1,0 +1,66 @@
+program tokendep.aleo;
+
+function mint:
+    input r0 as u64.private;
+    add r0 1u64 into r1;
+    output r1 as u64.private;
+
+constructor:
+    assert.eq edition 0u16;
+// --- Next Program --- //
+import tokendep.aleo;
+program mid.aleo;
+
+function mid:
+    input r0 as u64.private;
+    call tokendep.aleo/mint r0 into r1;
+    add r0 r1 into r2;
+    call tokendep.aleo/mint r0 into r3;
+    add r2 r3 into r4;
+    call tokendep.aleo/mint r0 into r5;
+    add r4 r5 into r6;
+    call tokendep.aleo/mint r0 into r7;
+    add r6 r7 into r8;
+    call tokendep.aleo/mint r0 into r9;
+    add r8 r9 into r10;
+    call tokendep.aleo/mint r0 into r11;
+    add r10 r11 into r12;
+    call tokendep.aleo/mint r0 into r13;
+    add r12 r13 into r14;
+    call tokendep.aleo/mint r0 into r15;
+    add r14 r15 into r16;
+    call tokendep.aleo/mint r0 into r17;
+    add r16 r17 into r18;
+    call tokendep.aleo/mint r0 into r19;
+    add r18 r19 into r20;
+    call tokendep.aleo/mint r0 into r21;
+    add r20 r21 into r22;
+    call tokendep.aleo/mint r0 into r23;
+    add r22 r23 into r24;
+    call tokendep.aleo/mint r0 into r25;
+    add r24 r25 into r26;
+    call tokendep.aleo/mint r0 into r27;
+    add r26 r27 into r28;
+    output r28 as u64.private;
+
+constructor:
+    assert.eq edition 0u16;
+// --- Next Program --- //
+import mid.aleo;
+import tokendep.aleo;
+program test_main.aleo;
+
+function t:
+    call mid.aleo/mid 1u64 into r0;
+    call mid.aleo/mid 2u64 into r1;
+    is.eq r0 29u64 into r2;
+    assert.eq r2 true;
+    is.eq r1 44u64 into r3;
+    assert.eq r3 true;
+    add r0 r1 into r4;
+    output r4 as u64.private;
+
+constructor:
+    assert.eq edition 0u16;
+status: success
+output: 73u64

@@ -1,0 +1,11 @@
+[ECMP0376016] Error: this function requires 32 transitions, but the maximum allowed is 31
+    ╭─[ compiler-test:5:5 ]
+    │
+  5 │ ╭─▶     fn main(x: u64) -> u64 {
+    ┆ ┆   
+ 10 │ ├─▶     }
+    │ │           
+    │ ╰─────────── here
+    │     
+    │     Help: Reduce the number of cross-program or dynamic calls in this function's call graph to at most 31 transitions in total (one transition slot is reserved for the fee).
+────╯

@@ -1,0 +1,15 @@
+Error while running execution tests:
+
+
+Errors:
+[ECMP0376016] Error: this function requires 33 transitions, but the maximum allowed is 31
+   ╭─[ compiler-test:4:5 ]
+   │
+ 4 │ ╭─▶     fn t() -> u64 {
+   ┆ ┆   
+ 8 │ ├─▶     }
+   │ │           
+   │ ╰─────────── here
+   │     
+   │     Help: Reduce the number of cross-program or dynamic calls in this function's call graph to at most 31 transitions in total (one transition slot is reserved for the fee).
+───╯
