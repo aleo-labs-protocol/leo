@@ -248,9 +248,31 @@ impl leo_ast::AstReconstructor for StorageLoweringVisitor<'_> {
                 let len_minus_one_expr =
                     self.binary_expr(len_var_expr.clone(), BinaryOperation::SubWrapped, literal_one);
 
-                // ternary for new length: ($len_var > 0 ? $len_var - 1 : $len_var)
+                // If this `pop()` sits inside one or more ternary branches, guard the length update
+                // and returned optional with the accumulated ternary condition so an unselected branch
+                // does not mutate the vector.
+                let (pop_cond_expr, extra_stmts) = if let Some(guard) = self.ternary_guard.clone() {
+                    let pop_guard_sym = self.state.assigner.unique_symbol("$pop_guard", "$");
+                    let pop_guard_ident = Identifier {
+                        name: pop_guard_sym,
+                        span: Default::default(),
+                        id: self.state.node_builder.next_id(),
+                    };
+                    let pop_guard_expr: Expression = pop_guard_ident.into();
+                    let pop_guard_rhs = self.binary_expr(guard, BinaryOperation::And, len_gt_zero_expr);
+                    let pop_guard_stmt = self.state.assigner.simple_definition(
+                        pop_guard_ident,
+                        pop_guard_rhs,
+                        self.state.node_builder.next_id(),
+                    );
+                    (pop_guard_expr, vec![pop_guard_stmt])
+                } else {
+                    (len_gt_zero_expr, vec![])
+                };
+
+                // ternary for new length: (pop_cond ? $len_var - 1 : $len_var)
                 let new_len_expr = self.ternary_expr(
-                    len_gt_zero_expr.clone(),
+                    pop_cond_expr.clone(),
                     len_minus_one_expr.clone(),
                     len_var_expr.clone(),
                     input.span,
@@ -271,11 +293,15 @@ impl leo_ast::AstReconstructor for StorageLoweringVisitor<'_> {
                 let get_or_use_expr =
                     self.get_or_use_mapping_expr(vec_path_expr, len_minus_one_expr.clone(), zero, input.span);
 
-                // ternary: $len_var > 0 ? get(vec, len-1) : None
+                // ternary: pop_cond ? get(vec, len-1) : None
                 let none_expr: Expression = Literal::none(Span::default(), self.state.node_builder.next_id()).into();
-                let ternary_expr = self.ternary_expr(len_gt_zero_expr, get_or_use_expr, none_expr, input.span);
+                let ternary_expr = self.ternary_expr(pop_cond_expr, get_or_use_expr, none_expr, input.span);
 
-                (ternary_expr, vec![len_stmt, set_len_stmt])
+                let mut stmts = Vec::with_capacity(2 + extra_stmts.len());
+                stmts.push(len_stmt);
+                stmts.extend(extra_stmts);
+                stmts.push(set_len_stmt);
+                (ternary_expr, stmts)
             }
 
             Some(Intrinsic::VectorGet) => {
@@ -806,11 +832,51 @@ impl leo_ast::AstReconstructor for StorageLoweringVisitor<'_> {
         _addiional: &(),
     ) -> (Expression, Self::AdditionalOutput) {
         let (condition, mut statements) = self.reconstruct_expression(input.condition, &());
+        let has_branch_pop = expr_contains_vector_pop(&input.if_true) || expr_contains_vector_pop(&input.if_false);
+        if !has_branch_pop {
+            let (if_true, statements2) = self.reconstruct_expression(input.if_true, &());
+            let (if_false, statements3) = self.reconstruct_expression(input.if_false, &());
+            statements.extend(statements2);
+            statements.extend(statements3);
+            return (TernaryExpression { condition, if_true, if_false, ..input }.into(), statements);
+        }
+
+        // Bind the condition to a local so nested `pop()` guards can reference it without
+        // re-evaluating the condition expression.
+        let cond_ident = Identifier {
+            name: self.state.assigner.unique_symbol("$ternary_cond", "$"),
+            span: Default::default(),
+            id: self.state.node_builder.next_id(),
+        };
+        statements.push(self.state.assigner.simple_definition(
+            cond_ident,
+            condition,
+            self.state.node_builder.next_id(),
+        ));
+        let cond_expr: Expression = cond_ident.into();
+
+        let outer_guard = self.ternary_guard.clone();
+        let combine_guard = |slf: &mut Self, outer: Option<Expression>, branch_cond: Expression| -> Expression {
+            match outer {
+                Some(g) => slf.binary_expr(g, BinaryOperation::And, branch_cond),
+                None => branch_cond,
+            }
+        };
+
+        let true_guard = combine_guard(self, outer_guard.clone(), cond_expr.clone());
+        self.ternary_guard = Some(true_guard);
         let (if_true, statements2) = self.reconstruct_expression(input.if_true, &());
+
+        let not_cond = self.unary_expr(UnaryOperation::Not, cond_expr.clone());
+        let false_guard = combine_guard(self, outer_guard.clone(), not_cond);
+        self.ternary_guard = Some(false_guard);
         let (if_false, statements3) = self.reconstruct_expression(input.if_false, &());
+
+        self.ternary_guard = outer_guard;
+
         statements.extend(statements2);
         statements.extend(statements3);
-        (TernaryExpression { condition, if_true, if_false, ..input }.into(), statements)
+        (TernaryExpression { condition: cond_expr, if_true, if_false, ..input }.into(), statements)
     }
 
     fn reconstruct_tuple(
@@ -1063,5 +1129,76 @@ impl leo_ast::AstReconstructor for StorageLoweringVisitor<'_> {
     fn reconstruct_return(&mut self, input: ReturnStatement) -> (Statement, Self::AdditionalOutput) {
         let (expression, statements) = self.reconstruct_expression(input.expression, &());
         (ReturnStatement { expression, ..input }.into(), statements)
+    }
+}
+
+fn expr_contains_vector_pop(expr: &Expression) -> bool {
+    match expr {
+        Expression::Intrinsic(intrinsic) => {
+            intrinsic.name == sym::_vector_pop || intrinsic.arguments.iter().any(expr_contains_vector_pop)
+        }
+        Expression::Ternary(ternary) => {
+            expr_contains_vector_pop(&ternary.condition)
+                || expr_contains_vector_pop(&ternary.if_true)
+                || expr_contains_vector_pop(&ternary.if_false)
+        }
+        Expression::Binary(binary) => expr_contains_vector_pop(&binary.left) || expr_contains_vector_pop(&binary.right),
+        Expression::Unary(unary) => expr_contains_vector_pop(&unary.receiver),
+        Expression::Cast(cast) => expr_contains_vector_pop(&cast.expression),
+        Expression::Array(array) => array.elements.iter().any(expr_contains_vector_pop),
+        Expression::Tuple(tuple) => tuple.elements.iter().any(expr_contains_vector_pop),
+        Expression::ArrayAccess(access) => {
+            expr_contains_vector_pop(&access.array) || expr_contains_vector_pop(&access.index)
+        }
+        Expression::MemberAccess(access) => expr_contains_vector_pop(&access.inner),
+        Expression::TupleAccess(access) => expr_contains_vector_pop(&access.tuple),
+        Expression::Repeat(repeat) => expr_contains_vector_pop(&repeat.expr) || expr_contains_vector_pop(&repeat.count),
+        Expression::Composite(composite) => {
+            composite.const_arguments.iter().any(expr_contains_vector_pop)
+                || composite.members.iter().any(|m| m.expression.as_ref().is_some_and(expr_contains_vector_pop))
+        }
+        Expression::Call(call) => {
+            call.const_arguments.iter().any(expr_contains_vector_pop)
+                || call.arguments.iter().any(expr_contains_vector_pop)
+        }
+        Expression::DynamicOp(op) => {
+            expr_contains_vector_pop(&op.target_program)
+                || op.network.as_ref().is_some_and(expr_contains_vector_pop)
+                || match &op.kind {
+                    DynamicOpKind::Read { .. } => false,
+                    DynamicOpKind::Call { arguments, .. } | DynamicOpKind::Op { arguments, .. } => {
+                        arguments.iter().any(expr_contains_vector_pop)
+                    }
+                }
+        }
+        Expression::Async(async_expr) => async_expr.block.statements.iter().any(stmt_contains_vector_pop),
+        Expression::Path(_) | Expression::Literal(_) | Expression::Unit(_) | Expression::Err(_) => false,
+    }
+}
+
+fn stmt_contains_vector_pop(stmt: &Statement) -> bool {
+    match stmt {
+        Statement::Assert(a) => match &a.variant {
+            AssertVariant::Assert(e) => expr_contains_vector_pop(e),
+            AssertVariant::AssertEq(l, r) | AssertVariant::AssertNeq(l, r) => {
+                expr_contains_vector_pop(l) || expr_contains_vector_pop(r)
+            }
+        },
+        Statement::Assign(a) => expr_contains_vector_pop(&a.place) || expr_contains_vector_pop(&a.value),
+        Statement::Block(b) => b.statements.iter().any(stmt_contains_vector_pop),
+        Statement::Conditional(c) => {
+            expr_contains_vector_pop(&c.condition)
+                || c.then.statements.iter().any(stmt_contains_vector_pop)
+                || c.otherwise.as_deref().is_some_and(stmt_contains_vector_pop)
+        }
+        Statement::Const(c) => expr_contains_vector_pop(&c.value),
+        Statement::Definition(d) => expr_contains_vector_pop(&d.value),
+        Statement::Expression(e) => expr_contains_vector_pop(&e.expression),
+        Statement::Iteration(i) => {
+            expr_contains_vector_pop(&i.start)
+                || expr_contains_vector_pop(&i.stop)
+                || i.block.statements.iter().any(stmt_contains_vector_pop)
+        }
+        Statement::Return(r) => expr_contains_vector_pop(&r.expression),
     }
 }
