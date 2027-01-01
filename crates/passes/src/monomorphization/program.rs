@@ -16,7 +16,20 @@
 
 use super::MonomorphizationVisitor;
 use crate::common::{items_at_path, program_composites, program_functions, stub_composites, stub_functions};
-use leo_ast::{AstReconstructor, Library, Program, ProgramScope, Statement, Stub, UnitReconstructor, Variant};
+use indexmap::IndexSet;
+use leo_ast::{
+    AstReconstructor,
+    AstVisitor,
+    CallExpression,
+    Library,
+    Location,
+    Program,
+    ProgramScope,
+    Statement,
+    Stub,
+    UnitReconstructor,
+    Variant,
+};
 use leo_span::sym;
 
 impl UnitReconstructor for MonomorphizationVisitor<'_> {
@@ -176,11 +189,15 @@ impl UnitReconstructor for MonomorphizationVisitor<'_> {
         for (loc, f) in std::mem::take(&mut self.function_map) {
             if loc.program != self.program {
                 self.reconstructed_functions.entry(loc).or_insert(f);
+            } else {
+                self.changed = true;
             }
         }
         for (loc, c) in std::mem::take(&mut self.composite_map) {
             if loc.program != self.program {
                 self.reconstructed_composites.entry(loc).or_insert(c);
+            } else {
+                self.changed = true;
             }
         }
 
@@ -206,6 +223,7 @@ impl UnitReconstructor for MonomorphizationVisitor<'_> {
         }
 
         // Constructors can also introduce new specializations.
+        let mut constructor_callees: IndexSet<Location> = IndexSet::new();
         let imported_programs = input.stubs.values_mut().filter_map(|stub| match stub {
             Stub::FromLeo { program, .. } => Some((&mut program.program_scopes, &mut program.modules)),
             _ => None,
@@ -216,7 +234,12 @@ impl UnitReconstructor for MonomorphizationVisitor<'_> {
             for (name, scope) in scopes {
                 self.program = *name;
                 self.reconstruct_interfaces(&mut scope.interfaces);
-                scope.constructor = scope.constructor.take().map(|c| self.reconstruct_constructor(c));
+                scope.constructor = scope.constructor.take().map(|c| {
+                    let c = self.reconstruct_constructor(c);
+                    let mut collector = CallCollector { callees: &mut constructor_callees };
+                    collector.visit_block(&c.block);
+                    c
+                });
             }
             for module in modules.values_mut() {
                 self.program = module.unit_name;
@@ -226,12 +249,28 @@ impl UnitReconstructor for MonomorphizationVisitor<'_> {
         self.program = top_level_program;
 
         // Drop original generic functions whose monomorphized instances have replaced them,
-        // unless they are still referenced by unresolved calls that later passes will retry.
-        self.reconstructed_functions.retain(|l, _| {
-            let is_monomorphized = self.monomorphized_functions.contains(l);
-            let is_still_called = self.unresolved_calls.iter().any(|c| c.function.expect_global_location() == l);
-            !is_monomorphized || is_still_called
+        // unless they are still referenced by an unresolved call in a surviving function or
+        // constructor. For the current program, also drop unreferenced generic templates whose
+        // only callers were eliminated by const propagation (while the call graph was stale).
+        let mut live_callees: IndexSet<Location> = constructor_callees;
+        for func in self.reconstructed_functions.values() {
+            let mut collector = CallCollector { callees: &mut live_callees };
+            collector.visit_block(&func.block);
+        }
+        let before = self.reconstructed_functions.len();
+        self.reconstructed_functions.retain(|l, f| {
+            if f.const_parameters.is_empty() {
+                return true;
+            }
+            let is_unresolved = self.unresolved_calls.iter().any(|c| c.function.expect_global_location() == l);
+            if is_unresolved && live_callees.contains(l) {
+                return true;
+            }
+            l.program != self.program && !self.monomorphized_functions.contains(l)
         });
+        if self.reconstructed_functions.len() != before {
+            self.changed = true;
+        }
 
         // Type checking depends on stubs coming out in the original insertion order, so
         // snapshot the keys before partitioning.
@@ -279,6 +318,27 @@ impl UnitReconstructor for MonomorphizationVisitor<'_> {
             program_scopes,
             modules: input.modules.into_iter().map(|(id, module)| (id, self.assemble_module(module))).collect(),
             ..input
+        }
+    }
+}
+
+struct CallCollector<'a> {
+    callees: &'a mut IndexSet<Location>,
+}
+
+impl AstVisitor for CallCollector<'_> {
+    type AdditionalInput = ();
+    type Output = ();
+
+    fn visit_call(&mut self, input: &CallExpression, _additional: &Self::AdditionalInput) -> Self::Output {
+        if let Some(loc) = input.function.try_global_location() {
+            self.callees.insert(loc.clone());
+        }
+        for arg in &input.const_arguments {
+            self.visit_expression(arg, &());
+        }
+        for arg in &input.arguments {
+            self.visit_expression(arg, &());
         }
     }
 }

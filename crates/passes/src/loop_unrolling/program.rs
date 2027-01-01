@@ -40,6 +40,11 @@ impl UnitReconstructor for UnrollingVisitor<'_> {
 
     // Reconstruct the function body, entering the associated scopes as needed.
     fn reconstruct_function(&mut self, function: Function) -> Function {
+        // Skip generic functions (those with const parameters): their const parameters cannot be
+        // unrolled until they are monomorphized with concrete arguments.
+        if !function.const_parameters.is_empty() {
+            return function;
+        }
         self.in_scope(function.id(), |slf| Function { block: slf.reconstruct_block(function.block).0, ..function })
     }
 

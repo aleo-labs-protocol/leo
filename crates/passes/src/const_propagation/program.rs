@@ -42,15 +42,25 @@ impl UnitReconstructor for ConstPropagationVisitor<'_> {
             *c = declaration;
         }
 
-        for (_sym, f) in input.functions.iter_mut() {
-            *f = self.reconstruct_function(std::mem::take(f));
-        }
+        // Pass generic functions (those with const parameters) through unchanged; they will be
+        // monomorphized when instantiated and const-propagated at that point.
+        input.functions = input
+            .functions
+            .into_iter()
+            .map(|(i, f)| if f.const_parameters.is_empty() { (i, self.reconstruct_function(f)) } else { (i, f) })
+            .collect();
 
         if let Some(c) = input.constructor.as_mut() {
             *c = self.reconstruct_constructor(std::mem::take(c));
         }
 
-        input.composites = input.composites.into_iter().map(|(i, c)| (i, self.reconstruct_composite(c))).collect();
+        // Skip generic composites (those with const parameters): their types cannot be
+        // fully evaluated until they are monomorphized.
+        input.composites = input
+            .composites
+            .into_iter()
+            .map(|(i, c)| if c.const_parameters.is_empty() { (i, self.reconstruct_composite(c)) } else { (i, c) })
+            .collect();
         input.interfaces = input.interfaces.into_iter().map(|(i, int)| (i, self.reconstruct_interface(int))).collect();
         input.mappings =
             input.mappings.into_iter().map(|(id, mapping)| (id, self.reconstruct_mapping(mapping))).collect();
@@ -84,7 +94,13 @@ impl UnitReconstructor for ConstPropagationVisitor<'_> {
                         |(i, c)| if c.const_parameters.is_empty() { (i, slf.reconstruct_composite(c)) } else { (i, c) },
                     )
                     .collect(),
-                functions: input.functions.into_iter().map(|(i, f)| (i, slf.reconstruct_function(f))).collect(),
+                // Pass generic functions (those with const parameters) through unchanged; they will be
+                // monomorphized when instantiated and const-propagated at that point.
+                functions: input
+                    .functions
+                    .into_iter()
+                    .map(|(i, f)| if f.const_parameters.is_empty() { (i, slf.reconstruct_function(f)) } else { (i, f) })
+                    .collect(),
                 interfaces: input.interfaces.into_iter().map(|(i, int)| (i, slf.reconstruct_interface(int))).collect(),
             }
         })
