@@ -14,13 +14,21 @@
 // You should have received a copy of the GNU General Public License
 // along with the Leo library. If not, see <https://www.gnu.org/licenses/>.
 
-use crate::{AleoConstructor, AleoExpr, AleoReg, CompilerState};
+use crate::{
+    AleoConstructor,
+    AleoExpr,
+    AleoFunctional,
+    AleoProgram,
+    AleoReg,
+    AleoStmt,
+    CompilerState,
+    GeneratedPrograms,
+    errors::compiler as compiler_error_fns,
+};
+use leo_ast::{Ast, Function, Location, NetworkName, Program, ProgramId, Stub, Variant};
+use leo_span::{Span, Symbol};
 
-use crate::GeneratedPrograms;
-use leo_ast::{Ast, Function, Location, Program, ProgramId, Variant};
-use leo_span::Symbol;
-
-use snarkvm::prelude::Network;
+use snarkvm::prelude::{MainnetV0, Network, TestnetV0, Transaction};
 
 use indexmap::{IndexMap, IndexSet};
 use itertools::Itertools;
@@ -59,6 +67,8 @@ pub struct CodeGeneratingVisitor<'a> {
     /// Internal record input registers of the current function.
     /// This is necessary as if we output them, we need to clone them.
     pub internal_record_inputs: IndexSet<AleoExpr>,
+    /// Source spans of generated entry-point functions, keyed by `(program_name, function_name)`.
+    pub entry_function_spans: IndexMap<(Symbol, String), Span>,
 }
 
 /// This function checks whether the constructor is well-formed.
@@ -73,6 +83,7 @@ pub(crate) fn check_snarkvm_constructor<N: Network>(actual: &AleoConstructor) ->
 
 impl CodeGeneratingVisitor<'_> {
     pub(crate) fn visit_package(&mut self) -> GeneratedPrograms {
+        self.entry_function_spans.clear();
         let mut imports = Vec::new();
 
         match &self.state.ast {
@@ -127,7 +138,61 @@ impl CodeGeneratingVisitor<'_> {
             Ast::Library(_) => None,
         };
 
-        GeneratedPrograms { primary, imports }
+        let generated = GeneratedPrograms { primary, imports };
+        self.check_transition_call_limits(&generated);
+        generated
+    }
+
+    /// Checks that every generated entry-point function stays strictly below snarkVM's
+    /// `Transaction::MAX_TRANSITIONS` limit (one slot is reserved for the fee transition).
+    fn check_transition_call_limits(&mut self, generated: &GeneratedPrograms) {
+        let max_transitions = match self.state.network {
+            NetworkName::MainnetV0 => Transaction::<MainnetV0>::MAX_TRANSITIONS,
+            NetworkName::TestnetV0 => Transaction::<TestnetV0>::MAX_TRANSITIONS,
+        };
+        let max_allowed = max_transitions.saturating_sub(1);
+
+        let mut counter = TransitionCallCounter::new(generated, &self.program.stubs);
+
+        // Check dependencies first, then the primary program, so diagnostics are deterministic.
+        let mut entry_points: Vec<(Symbol, String, Span)> = Vec::with_capacity(self.entry_function_spans.len());
+        for (_, import) in &generated.imports {
+            let prog_sym = import.program_id.as_symbol();
+            for functional in &import.functions {
+                if let AleoFunctional::Function(fun) = functional
+                    && let Some(&span) = self.entry_function_spans.get(&(prog_sym, fun.name.clone()))
+                {
+                    entry_points.push((prog_sym, fun.name.clone(), span));
+                }
+            }
+        }
+        if let Some(primary) = &generated.primary {
+            let prog_sym = primary.program_id.as_symbol();
+            for functional in &primary.functions {
+                if let AleoFunctional::Function(fun) = functional
+                    && let Some(&span) = self.entry_function_spans.get(&(prog_sym, fun.name.clone()))
+                {
+                    entry_points.push((prog_sym, fun.name.clone(), span));
+                }
+            }
+        }
+
+        for (program, function_name, span) in entry_points {
+            match counter.count_transitions(program, &function_name) {
+                CallCount::Finite { count, has_dynamic: _ } if count < max_transitions => {}
+                CallCount::Finite { count, has_dynamic } => {
+                    self.state.handler.emit_err(compiler_error_fns::too_many_transition_calls(
+                        count,
+                        max_allowed,
+                        has_dynamic,
+                        span,
+                    ));
+                }
+                CallCount::Cycle => {
+                    self.state.handler.emit_err(compiler_error_fns::recursive_transition_calls(max_allowed, span));
+                }
+            }
+        }
     }
 
     pub(crate) fn next_register(&mut self) -> AleoReg {
@@ -284,5 +349,258 @@ impl CodeGeneratingVisitor<'_> {
 
         // Last segment is neither legal nor matches special pattern
         None
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum CallCount {
+    Finite { count: usize, has_dynamic: bool },
+    Cycle,
+}
+
+struct TransitionCallCounter<'a> {
+    leo_programs: IndexMap<Symbol, &'a AleoProgram>,
+    stubs: &'a IndexMap<Symbol, Stub>,
+    memo: IndexMap<(Symbol, String), CallCount>,
+    visiting: IndexSet<(Symbol, String)>,
+}
+
+impl<'a> TransitionCallCounter<'a> {
+    fn new(generated: &'a GeneratedPrograms, stubs: &'a IndexMap<Symbol, Stub>) -> Self {
+        let mut leo_programs: IndexMap<Symbol, &'a AleoProgram> =
+            generated.imports.iter().map(|(name, prog)| (Symbol::intern(name), prog)).collect();
+        if let Some(primary) = &generated.primary {
+            leo_programs.insert(primary.program_id.as_symbol(), primary);
+        }
+        Self { leo_programs, stubs, memo: IndexMap::new(), visiting: IndexSet::new() }
+    }
+
+    fn count_transitions(&mut self, program: Symbol, function_name: &str) -> CallCount {
+        let key = (program, function_name.to_owned());
+        if let Some(&cached) = self.memo.get(&key) {
+            return cached;
+        }
+        if !self.visiting.insert(key) {
+            return CallCount::Cycle;
+        }
+
+        let Some(&aleo_program) = self.leo_programs.get(&program) else {
+            self.visiting.pop();
+            return CallCount::Finite { count: 1, has_dynamic: false };
+        };
+
+        let Some(function) = aleo_program.functions.iter().find_map(|functional| match functional {
+            AleoFunctional::Function(fun) if fun.name == function_name => Some(fun),
+            _ => None,
+        }) else {
+            self.visiting.pop();
+            return CallCount::Finite { count: 1, has_dynamic: false };
+        };
+
+        let mut total: usize = 1;
+        let mut has_dynamic = false;
+
+        for stmt in &function.statements {
+            match stmt {
+                AleoStmt::Call(target, ..) => {
+                    let sub = self.count_call_target(program, aleo_program, target);
+                    match sub {
+                        CallCount::Cycle => {
+                            self.visiting.pop();
+                            return CallCount::Cycle;
+                        }
+                        CallCount::Finite { count, has_dynamic: sub_dynamic } => {
+                            total = total.saturating_add(count);
+                            has_dynamic |= sub_dynamic;
+                        }
+                    }
+                }
+                AleoStmt::CallDynamic(..) => {
+                    has_dynamic = true;
+                    total = total.saturating_add(1);
+                }
+                _ => {}
+            }
+        }
+
+        self.visiting.pop();
+        let result = CallCount::Finite { count: total, has_dynamic };
+        self.memo.insert((program, function_name.to_owned()), result);
+        result
+    }
+
+    fn count_call_target(&mut self, caller_program: Symbol, caller_aleo: &'a AleoProgram, target: &str) -> CallCount {
+        if let Some((callee_prog_str, callee_fn)) = target.split_once('/') {
+            let callee_prog = Symbol::intern(callee_prog_str);
+            if let Some(&callee_aleo) = self.leo_programs.get(&callee_prog) {
+                match callee_aleo.functions.iter().find(|f| functional_name(f) == Some(callee_fn)) {
+                    Some(AleoFunctional::Function(_)) => self.count_transitions(callee_prog, callee_fn),
+                    Some(AleoFunctional::Closure(_) | AleoFunctional::Finalize(_) | AleoFunctional::View(_)) | None => {
+                        CallCount::Finite { count: 0, has_dynamic: false }
+                    }
+                }
+            } else if let Some(Stub::FromAleo { program: aleo_stub, .. }) = self.stubs.get(&callee_prog) {
+                let callee_sym = Symbol::intern(callee_fn);
+                let is_entry = aleo_stub
+                    .functions
+                    .iter()
+                    .find(|(sym, stub)| *sym == callee_sym || stub.identifier.name == callee_sym)
+                    .is_some_and(|(_, stub)| stub.variant == Variant::EntryPoint);
+                CallCount::Finite { count: usize::from(is_entry), has_dynamic: false }
+            } else {
+                CallCount::Finite { count: 1, has_dynamic: false }
+            }
+        } else {
+            match caller_aleo.functions.iter().find(|f| functional_name(f) == Some(target)) {
+                Some(AleoFunctional::Function(_)) => self.count_transitions(caller_program, target),
+                Some(AleoFunctional::Closure(_) | AleoFunctional::Finalize(_) | AleoFunctional::View(_)) | None => {
+                    CallCount::Finite { count: 0, has_dynamic: false }
+                }
+            }
+        }
+    }
+}
+
+fn functional_name(functional: &AleoFunctional) -> Option<&str> {
+    match functional {
+        AleoFunctional::Function(fun) => Some(&fun.name),
+        AleoFunctional::Closure(closure) => Some(&closure.name),
+        AleoFunctional::View(view) => Some(&view.name),
+        AleoFunctional::Finalize(_) => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{AleoClosure, AleoFunction, AleoView};
+    use leo_ast::{FunctionStub, Identifier, NodeID};
+    use leo_span::sym;
+
+    fn make_program_id(name: &str) -> ProgramId {
+        let bare = name.strip_suffix(".aleo").unwrap_or(name);
+        ProgramId {
+            name: Identifier::new(Symbol::intern(bare), NodeID::default()),
+            network: Identifier::new(sym::aleo, NodeID::default()),
+        }
+    }
+
+    fn make_program(name: &str, functions: Vec<AleoFunctional>) -> AleoProgram {
+        AleoProgram {
+            imports: Vec::new(),
+            program_id: make_program_id(name),
+            data_types: Vec::new(),
+            mappings: Vec::new(),
+            functions,
+            constructor: None,
+        }
+    }
+
+    fn make_fn(name: &str, statements: Vec<AleoStmt>) -> AleoFunctional {
+        AleoFunctional::Function(AleoFunction { name: name.to_owned(), inputs: Vec::new(), statements, finalize: None })
+    }
+
+    #[test]
+    fn transition_call_counter_transitive_closure_dynamic_and_cycle() {
+        leo_span::create_session_if_not_set_then(|_| {
+            let leaf = make_program("leaf.aleo", vec![make_fn("mint", vec![])]);
+            let mid = make_program("mid.aleo", vec![
+                make_fn("f", vec![
+                    AleoStmt::Call("leaf.aleo/mint".to_owned(), vec![], vec![]),
+                    AleoStmt::Call("helper".to_owned(), vec![], vec![]),
+                ]),
+                AleoFunctional::Closure(AleoClosure { name: "helper".to_owned(), inputs: vec![], statements: vec![] }),
+                AleoFunctional::View(AleoView { name: "peek".to_owned(), inputs: vec![], statements: vec![] }),
+            ]);
+            let top = make_program("top.aleo", vec![
+                make_fn("main", vec![
+                    AleoStmt::Call("mid.aleo/f".to_owned(), vec![], vec![]),
+                    AleoStmt::Call("mid.aleo/f".to_owned(), vec![], vec![]),
+                ]),
+                make_fn("dyn", vec![AleoStmt::CallDynamic(
+                    AleoExpr::U64(0),
+                    AleoExpr::RawName("'aleo'".to_owned()),
+                    AleoExpr::RawName("'mint'".to_owned()),
+                    vec![],
+                    vec![],
+                    vec![],
+                    vec![],
+                )]),
+                make_fn("cycle_a", vec![AleoStmt::Call("cycle_b".to_owned(), vec![], vec![])]),
+                make_fn("cycle_b", vec![AleoStmt::Call("cycle_a".to_owned(), vec![], vec![])]),
+            ]);
+
+            // External Aleo stub with one entry point and one closure.
+            let mut stubs = IndexMap::new();
+            let aleo_stub = leo_ast::AleoProgram {
+                stub_id: make_program_id("ext.aleo"),
+                functions: vec![
+                    (
+                        Symbol::intern("ext_entry"),
+                        FunctionStub::new(
+                            vec![],
+                            false,
+                            Variant::EntryPoint,
+                            Identifier::new(Symbol::intern("ext_entry"), NodeID::default()),
+                            vec![],
+                            vec![],
+                            Span::default(),
+                            NodeID::default(),
+                        ),
+                    ),
+                    (
+                        Symbol::intern("ext_closure"),
+                        FunctionStub::new(
+                            vec![],
+                            false,
+                            Variant::Fn,
+                            Identifier::new(Symbol::intern("ext_closure"), NodeID::default()),
+                            vec![],
+                            vec![],
+                            Span::default(),
+                            NodeID::default(),
+                        ),
+                    ),
+                ],
+                ..Default::default()
+            };
+            stubs.insert(Symbol::intern("ext.aleo"), Stub::from(aleo_stub));
+
+            let generated = GeneratedPrograms {
+                imports: vec![("leaf.aleo".to_owned(), leaf), ("mid.aleo".to_owned(), mid)],
+                primary: Some(top),
+            };
+            let mut counter = TransitionCallCounter::new(&generated, &stubs);
+
+            assert_eq!(counter.count_transitions(Symbol::intern("mid.aleo"), "f"), CallCount::Finite {
+                count: 2,
+                has_dynamic: false
+            });
+            assert_eq!(counter.count_transitions(Symbol::intern("top.aleo"), "main"), CallCount::Finite {
+                count: 5,
+                has_dynamic: false
+            });
+            assert!(matches!(counter.count_transitions(Symbol::intern("top.aleo"), "dyn"), CallCount::Finite {
+                count: 2,
+                has_dynamic: true
+            }));
+            assert!(matches!(
+                counter.count_call_target(
+                    Symbol::intern("top.aleo"),
+                    generated.primary.as_ref().unwrap(),
+                    "ext.aleo/ext_entry"
+                ),
+                CallCount::Finite { count: 1, has_dynamic: false }
+            ));
+            assert!(matches!(
+                counter.count_call_target(
+                    Symbol::intern("top.aleo"),
+                    generated.primary.as_ref().unwrap(),
+                    "ext.aleo/ext_closure"
+                ),
+                CallCount::Finite { count: 0, has_dynamic: false }
+            ));
+            assert!(matches!(counter.count_transitions(Symbol::intern("top.aleo"), "cycle_a"), CallCount::Cycle));
+        });
     }
 }

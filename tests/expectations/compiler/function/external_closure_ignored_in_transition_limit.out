@@ -1,0 +1,302 @@
+program helper.aleo;
+
+function entry:
+    input r0 as u64.private;
+    add r0 1u64 into r1;
+    output r1 as u64.private;
+
+closure inc:
+    input r0 as u64;
+    add r0 1u64 into r1;
+    output r1 as u64;
+
+constructor:
+    assert.eq edition 0u16;
+// --- Next Program --- //
+import helper.aleo;
+program main.aleo;
+
+function main:
+    input r0 as u64.private;
+    call helper.aleo/entry r0 into r1;
+    call helper.aleo/inc r1 into r2;
+    call helper.aleo/inc r2 into r3;
+    call helper.aleo/inc r3 into r4;
+    call helper.aleo/inc r4 into r5;
+    call helper.aleo/inc r5 into r6;
+    call helper.aleo/inc r6 into r7;
+    call helper.aleo/inc r7 into r8;
+    call helper.aleo/inc r8 into r9;
+    call helper.aleo/inc r9 into r10;
+    call helper.aleo/inc r10 into r11;
+    call helper.aleo/inc r11 into r12;
+    call helper.aleo/inc r12 into r13;
+    call helper.aleo/inc r13 into r14;
+    call helper.aleo/inc r14 into r15;
+    call helper.aleo/inc r15 into r16;
+    call helper.aleo/inc r16 into r17;
+    call helper.aleo/inc r17 into r18;
+    call helper.aleo/inc r18 into r19;
+    call helper.aleo/inc r19 into r20;
+    call helper.aleo/inc r20 into r21;
+    call helper.aleo/inc r21 into r22;
+    call helper.aleo/inc r22 into r23;
+    call helper.aleo/inc r23 into r24;
+    call helper.aleo/inc r24 into r25;
+    call helper.aleo/inc r25 into r26;
+    call helper.aleo/inc r26 into r27;
+    call helper.aleo/inc r27 into r28;
+    call helper.aleo/inc r28 into r29;
+    call helper.aleo/inc r29 into r30;
+    call helper.aleo/inc r30 into r31;
+    call helper.aleo/inc r31 into r32;
+    call helper.aleo/inc r32 into r33;
+    call helper.aleo/inc r33 into r34;
+    call helper.aleo/inc r34 into r35;
+    output r35 as u64.private;
+
+constructor:
+    assert.eq edition 0u16;
+
+
+---
+Note: Treating dependencies as Aleo produces different results:
+
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+   ╭─[ compiler-test:7:23 ]
+   │
+ 7 │         let a1: u64 = helper.aleo::inc(a0);
+   │ 
+   │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+───╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+   ╭─[ compiler-test:8:23 ]
+   │
+ 8 │         let a2: u64 = helper.aleo::inc(a1);
+   │ 
+   │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+───╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+   ╭─[ compiler-test:9:23 ]
+   │
+ 9 │         let a3: u64 = helper.aleo::inc(a2);
+   │ 
+   │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+───╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+    ╭─[ compiler-test:10:23 ]
+    │
+ 10 │         let a4: u64 = helper.aleo::inc(a3);
+    │ 
+    │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+────╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+    ╭─[ compiler-test:11:23 ]
+    │
+ 11 │         let a5: u64 = helper.aleo::inc(a4);
+    │ 
+    │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+────╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+    ╭─[ compiler-test:12:23 ]
+    │
+ 12 │         let a6: u64 = helper.aleo::inc(a5);
+    │ 
+    │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+────╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+    ╭─[ compiler-test:13:23 ]
+    │
+ 13 │         let a7: u64 = helper.aleo::inc(a6);
+    │ 
+    │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+────╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+    ╭─[ compiler-test:14:23 ]
+    │
+ 14 │         let a8: u64 = helper.aleo::inc(a7);
+    │ 
+    │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+────╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+    ╭─[ compiler-test:15:23 ]
+    │
+ 15 │         let a9: u64 = helper.aleo::inc(a8);
+    │ 
+    │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+────╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+    ╭─[ compiler-test:16:24 ]
+    │
+ 16 │         let a10: u64 = helper.aleo::inc(a9);
+    │ 
+    │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+────╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+    ╭─[ compiler-test:17:24 ]
+    │
+ 17 │         let a11: u64 = helper.aleo::inc(a10);
+    │ 
+    │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+────╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+    ╭─[ compiler-test:18:24 ]
+    │
+ 18 │         let a12: u64 = helper.aleo::inc(a11);
+    │ 
+    │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+────╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+    ╭─[ compiler-test:19:24 ]
+    │
+ 19 │         let a13: u64 = helper.aleo::inc(a12);
+    │ 
+    │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+────╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+    ╭─[ compiler-test:20:24 ]
+    │
+ 20 │         let a14: u64 = helper.aleo::inc(a13);
+    │ 
+    │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+────╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+    ╭─[ compiler-test:21:24 ]
+    │
+ 21 │         let a15: u64 = helper.aleo::inc(a14);
+    │ 
+    │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+────╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+    ╭─[ compiler-test:22:24 ]
+    │
+ 22 │         let a16: u64 = helper.aleo::inc(a15);
+    │ 
+    │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+────╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+    ╭─[ compiler-test:23:24 ]
+    │
+ 23 │         let a17: u64 = helper.aleo::inc(a16);
+    │ 
+    │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+────╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+    ╭─[ compiler-test:24:24 ]
+    │
+ 24 │         let a18: u64 = helper.aleo::inc(a17);
+    │ 
+    │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+────╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+    ╭─[ compiler-test:25:24 ]
+    │
+ 25 │         let a19: u64 = helper.aleo::inc(a18);
+    │ 
+    │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+────╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+    ╭─[ compiler-test:26:24 ]
+    │
+ 26 │         let a20: u64 = helper.aleo::inc(a19);
+    │ 
+    │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+────╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+    ╭─[ compiler-test:27:24 ]
+    │
+ 27 │         let a21: u64 = helper.aleo::inc(a20);
+    │ 
+    │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+────╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+    ╭─[ compiler-test:28:24 ]
+    │
+ 28 │         let a22: u64 = helper.aleo::inc(a21);
+    │ 
+    │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+────╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+    ╭─[ compiler-test:29:24 ]
+    │
+ 29 │         let a23: u64 = helper.aleo::inc(a22);
+    │ 
+    │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+────╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+    ╭─[ compiler-test:30:24 ]
+    │
+ 30 │         let a24: u64 = helper.aleo::inc(a23);
+    │ 
+    │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+────╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+    ╭─[ compiler-test:31:24 ]
+    │
+ 31 │         let a25: u64 = helper.aleo::inc(a24);
+    │ 
+    │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+────╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+    ╭─[ compiler-test:32:24 ]
+    │
+ 32 │         let a26: u64 = helper.aleo::inc(a25);
+    │ 
+    │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+────╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+    ╭─[ compiler-test:33:24 ]
+    │
+ 33 │         let a27: u64 = helper.aleo::inc(a26);
+    │ 
+    │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+────╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+    ╭─[ compiler-test:34:24 ]
+    │
+ 34 │         let a28: u64 = helper.aleo::inc(a27);
+    │ 
+    │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+────╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+    ╭─[ compiler-test:35:24 ]
+    │
+ 35 │         let a29: u64 = helper.aleo::inc(a28);
+    │ 
+    │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+────╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+    ╭─[ compiler-test:36:24 ]
+    │
+ 36 │         let a30: u64 = helper.aleo::inc(a29);
+    │ 
+    │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+────╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+    ╭─[ compiler-test:37:24 ]
+    │
+ 37 │         let a31: u64 = helper.aleo::inc(a30);
+    │ 
+    │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+────╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+    ╭─[ compiler-test:38:24 ]
+    │
+ 38 │         let a32: u64 = helper.aleo::inc(a31);
+    │ 
+    │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+────╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+    ╭─[ compiler-test:39:24 ]
+    │
+ 39 │         let a33: u64 = helper.aleo::inc(a32);
+    │ 
+    │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+────╯
+[ETYC0372005] Error: unknown function `helper.aleo::inc`
+    ╭─[ compiler-test:40:24 ]
+    │
+ 40 │         let a34: u64 = helper.aleo::inc(a33);
+    │ 
+    │ Help: Check `helper.aleo::inc` for typos and confirm it is declared in this scope. If it lives in another program, import it with the program-qualified name (e.g. `credits.aleo::credits`).
+────╯

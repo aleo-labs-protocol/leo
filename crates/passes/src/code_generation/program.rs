@@ -416,6 +416,8 @@ impl<'a> CodeGeneratingVisitor<'a> {
         match function.variant {
             Variant::FinalFn => None,
             Variant::EntryPoint => {
+                self.entry_function_spans
+                    .insert((self.program_id.unwrap().as_symbol(), function_name.clone()), function.span);
                 Some(AleoFunctional::Function(AleoFunction { name: function_name, inputs, statements, finalize: None })) // finalize added by caller
             }
             Variant::Fn => Some(AleoFunctional::Closure(AleoClosure { name: function_name, inputs, statements })),

@@ -714,7 +714,13 @@ fn validate_compiled_programs_inner<N: snarkvm::prelude::Network>(
 
         process.lock().add_program_with_edition(&program, LOCAL_PROGRAM_DEFAULT_EDITION).map_err(|e| {
             if *is_leo_compiled {
-                crate::errors::generated_invalid_bytecode(name, path.display(), &checksum, e)
+                if e.to_string().contains("Number of calls must be less than") {
+                    crate::errors::custom(format!(
+                        "Program `{name}` exceeds snarkVM's transition call limit ({e}), including transitive calls through external dependencies."
+                    ))
+                } else {
+                    crate::errors::generated_invalid_bytecode(name, path.display(), &checksum, e)
+                }
             } else {
                 crate::errors::custom(format!(
                     "snarkVM rejected external program '{name}' during build validation: {e}"

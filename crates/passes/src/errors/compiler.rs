@@ -81,3 +81,31 @@ pub(crate) fn too_many_write_commands(actual: impl Display, max: impl Display, s
     )
     .with_help(format!("Reduce the number of `set`/`remove` commands in this block to at most {max}, e.g. by combining writes or moving some out of the block."))
 }
+
+pub(crate) fn too_many_transition_calls(
+    actual: impl Display,
+    max: impl Display,
+    has_dynamic_call: bool,
+    span: Span,
+) -> Formatted {
+    let qualifier = if has_dynamic_call { "at least " } else { "" };
+    Formatted::error(
+        CODE_PREFIX,
+        CODE_MASK + 16,
+        format!("this function requires {qualifier}{actual} transitions, but the maximum allowed is {max}"),
+        span,
+    )
+    .with_help(format!(
+        "Reduce the number of cross-program or dynamic calls in this function's call graph to at most {max} transitions in total (one transition slot is reserved for the fee)."
+    ))
+}
+
+pub(crate) fn recursive_transition_calls(max: impl Display, span: Span) -> Formatted {
+    Formatted::error(
+        CODE_PREFIX,
+        CODE_MASK + 17,
+        format!("this function has recursive transition calls, exceeding the maximum allowed {max} transitions"),
+        span,
+    )
+    .with_help("Ensure the cross-program call graph is acyclic.")
+}

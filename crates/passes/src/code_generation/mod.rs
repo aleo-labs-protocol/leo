@@ -118,6 +118,7 @@ impl Pass for CodeGenerating {
             next_label: 0,
             conditional_depth: 0,
             internal_record_inputs: Default::default(),
+            entry_function_spans: Default::default(),
         };
 
         let generated = visitor.visit_package();
