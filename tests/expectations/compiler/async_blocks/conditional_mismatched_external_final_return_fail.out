@@ -1,0 +1,26 @@
+[ESAZ0374013] Error: conflicting `Final` return types across branches: `Final<Fn(u8,u16)>` vs `Final<Fn(u8)>`
+    ╭─[ compiler-test:11:20 ]
+    │
+ 11 │             return f2;
+    │
+    ├─[ compiler-test:11:20 ]
+    │
+  9 │             return f1;
+    │                    ─┬  
+    │                     ╰── first branch returns `Final<Fn(u8,u16)>`
+    │ 
+    │ Help: All return paths of a function must return compatible `Final` types. A function that returns its own `final` block cannot also return an external `Final` on another branch.
+────╯
+[ESAZ0374013] Error: conflicting `Final` return types across branches: `Final<Fn(u8)>` vs `Final<Fn(u8,u16)>`
+    ╭─[ compiler-test:21:24 ]
+    │
+ 21 │             return (x, f2);
+    │
+    ├─[ compiler-test:21:24 ]
+    │
+ 19 │             return (x, f1);
+    │                        ─┬  
+    │                         ╰── first branch returns `Final<Fn(u8)>`
+    │ 
+    │ Help: All return paths of a function must return compatible `Final` types. A function that returns its own `final` block cannot also return an external `Final` on another branch.
+────╯

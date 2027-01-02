@@ -47,6 +47,7 @@ impl Pass for StaticAnalyzing {
             current_unit: Symbol::intern(""),
             variant: None,
             non_async_external_call_seen: false,
+            returned_future_type: None,
         };
 
         match &ast {

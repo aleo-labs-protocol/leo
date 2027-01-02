@@ -14,7 +14,7 @@
 // You should have received a copy of the GNU General Public License
 // along with the Leo library. If not, see <https://www.gnu.org/licenses/>.
 
-use leo_errors::Formatted;
+use leo_errors::{Formatted, Label};
 use leo_span::Span;
 use std::fmt::Display;
 
@@ -83,6 +83,24 @@ pub(crate) fn final_block_capturing_too_many_vars(size: impl Display, max: impl 
 pub(crate) fn custom_error(msg: impl Display, help: Option<impl Display>, span: Span) -> Formatted {
     let result = Formatted::error(CODE_PREFIX, CODE_MASK + 12, format!("{msg}"), span);
     if let Some(h) = help { result.with_help(h) } else { result }
+}
+
+pub(crate) fn mismatched_final_return_types(
+    first_type: impl Display,
+    first_span: Span,
+    second_type: impl Display,
+    second_span: Span,
+) -> Formatted {
+    Formatted::error(
+        CODE_PREFIX,
+        CODE_MASK + 13,
+        format!(
+            "conflicting `Final` return types across branches: `{first_type}` vs `{second_type}`"
+        ),
+        second_span,
+    )
+    .with_label(Label::new(first_span).with_message(format!("first branch returns `{first_type}`")))
+    .with_help("All return paths of a function must return compatible `Final` types. A function that returns its own `final` block cannot also return an external `Final` on another branch.")
 }
 
 // Warnings
