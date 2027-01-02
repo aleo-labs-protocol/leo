@@ -1,0 +1,181 @@
+program smith_optfa.aleo;
+
+struct Optional__3aph2JMPtnA:
+    is_some as boolean;
+    val as u8;
+
+mapping m:
+    key as u8.public;
+    value as u8.public;
+
+function put:
+    input r0 as u8.private;
+    cast true r0 into r1 as Optional__3aph2JMPtnA;
+    async put r0 r1 into r2;
+    output r2 as smith_optfa.aleo/put.future;
+
+finalize put:
+    input r0 as u8.public;
+    input r1 as Optional__3aph2JMPtnA.public;
+    ternary r1.is_some r1.val 0u8 into r2;
+    set r2 into m[r0];
+
+function put_pair:
+    input r0 as u8.private;
+    input r1 as u8.private;
+    cast true r0 into r2 as Optional__3aph2JMPtnA;
+    cast true r1 into r3 as Optional__3aph2JMPtnA;
+    cast r2 r3 into r4 as [Optional__3aph2JMPtnA; 2u32];
+    async put_pair r4 into r5;
+    output r5 as smith_optfa.aleo/put_pair.future;
+
+finalize put_pair:
+    input r0 as [Optional__3aph2JMPtnA; 2u32].public;
+    ternary r0[0u32].is_some r0[0u32].val 0u8 into r1;
+    ternary r0[1u32].is_some r0[1u32].val 0u8 into r2;
+    add r1 r2 into r3;
+    set r3 into m[0u8];
+
+constructor:
+    assert.eq edition 0u16;
+// --- Next Program --- //
+import smith_optfa.aleo;
+program smith_optfb.aleo;
+
+function e0:
+    input r0 as u8.private;
+    call smith_optfa.aleo/put r0 into r1;
+    async e0 r1 into r2;
+    output r2 as smith_optfb.aleo/e0.future;
+
+finalize e0:
+    input r0 as smith_optfa.aleo/put.future;
+    await r0;
+
+function e1:
+    input r0 as u8.private;
+    input r1 as u8.private;
+    call smith_optfa.aleo/put_pair r0 r1 into r2;
+    async e1 r2 into r3;
+    output r3 as smith_optfb.aleo/e1.future;
+
+finalize e1:
+    input r0 as smith_optfa.aleo/put_pair.future;
+    await r0;
+
+constructor:
+    assert.eq edition 0u16;
+verified: true
+status: accepted
+{
+  "transitions": [
+    {
+      "id": "au125ll9wy56pvete2mhy4r9v8zuxpx8s50d80ce2afkx542laksy8sd79mcl",
+      "program": "smith_optfa.aleo",
+      "function": "put",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "5648499386345744438666649536504485321694853713219354258041062640303641298011field",
+          "value": "ciphertext1qyqthw8lawzv2g2rqhmh9c3emdhtcjl5jjdfhcne7y9kmme8p5vtkyq7y3cq8"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "7413984133216132169052172128485154391336416100847888978844345148158170831378field",
+          "value": "{\n  program_id: smith_optfa.aleo,\n  function_name: put,\n  arguments: [\n    3u8,\n    {\n  is_some: true,\n  val: 3u8\n}\n  ]\n}"
+        }
+      ],
+      "tpk": "8442195482008446918557023518551874436905865037819758661666909332515097152357group",
+      "tcm": "3872068279141783554075541723217995631837554372597814505394140263403691375686field",
+      "scm": "1787291439812168157754884036698495754769978435841277245104683658570279525354field"
+    },
+    {
+      "id": "au1y90lxpyfs6u4vjwp3fqsknmlrvec9d9ss5suavwds04s324w5vfqvq3a8c",
+      "program": "smith_optfb.aleo",
+      "function": "e0",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "316413419947649423211854414317479134479935804473330973233812247188651945052field",
+          "value": "ciphertext1qyq8vctexwdnq688y9rn7y5yuhuhlcpgh0eghel7p5qwm72rxmz4spcyv6fce"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "1352695995918802442624316414584384153774305474018660463207658629985173719087field",
+          "value": "{\n  program_id: smith_optfb.aleo,\n  function_name: e0,\n  arguments: [\n    {\n      program_id: smith_optfa.aleo,\n      function_name: put,\n      arguments: [\n        3u8,\n        {\n  is_some: true,\n  val: 3u8\n}\n      ]\n    }\n  \n  ]\n}"
+        }
+      ],
+      "tpk": "4763848665500359073079837511258951565981271682424866845437694722502213911309group",
+      "tcm": "807739426544247790240049927909077424319549905372148621147318608668403337794field",
+      "scm": "1787291439812168157754884036698495754769978435841277245104683658570279525354field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+
+verified: true
+status: accepted
+{
+  "transitions": [
+    {
+      "id": "au10z4e97s49mpdqs3pvwaxjverlpp5mfkxz6yxpy8lh2kegleh8c8smrcf7h",
+      "program": "smith_optfa.aleo",
+      "function": "put_pair",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "1768420964173325387732203048134821705347601880825428397941382597281781607087field",
+          "value": "ciphertext1qyqvfle04ufly5lukhe7met4exafd6052yymjaeemv6ql4yjtkpuypc9dx9sk"
+        },
+        {
+          "type": "private",
+          "id": "3115895560764330044918061967081274564020997720041636262749918293168696144531field",
+          "value": "ciphertext1qyq9fzyhu5qa4q5m4lpyc67vwg4k5gelm35cl6wuqxgeve9hqln02rq2xrhe7"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "8281939950226641726700053906631084516327123721459844915507176016819682956863field",
+          "value": "{\n  program_id: smith_optfa.aleo,\n  function_name: put_pair,\n  arguments: [\n    [\n  {\n    is_some: true,\n    val: 3u8\n  },\n  {\n    is_some: true,\n    val: 4u8\n  }\n]\n  ]\n}"
+        }
+      ],
+      "tpk": "6891467325537215812360639948150617521840689103231925051772837217366108066519group",
+      "tcm": "1931354810266438248192802234453518031282777764845323155149688124937046055472field",
+      "scm": "6960131082435473315667311147438802239167605383293543389300469362318064165550field"
+    },
+    {
+      "id": "au1aapyzn00k7y6xd9cfqt0vgghuyysq5mk8z7dt9c5aj6sqf5y8srqtzna0g",
+      "program": "smith_optfb.aleo",
+      "function": "e1",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "6052602434078940488283989496683178719032567421132449537120555936510868898768field",
+          "value": "ciphertext1qyqtxyrxut28mj8fut8868m8xgxl4gzsxz962rc46yckucxcxkdpwqc4lpnte"
+        },
+        {
+          "type": "private",
+          "id": "4641723608044016885946151108990741751081239084731418174573807989740686608122field",
+          "value": "ciphertext1qyq88lkhua27hzku6khf55a9y8fgd8s9a0rnepk7xa4zp9w8fd3nxzcfah486"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "6191410204623430865422430669793828526045667200134005886523284698451864552326field",
+          "value": "{\n  program_id: smith_optfb.aleo,\n  function_name: e1,\n  arguments: [\n    {\n      program_id: smith_optfa.aleo,\n      function_name: put_pair,\n      arguments: [\n        [\n  {\n    is_some: true,\n    val: 3u8\n  },\n  {\n    is_some: true,\n    val: 4u8\n  }\n]\n      ]\n    }\n  \n  ]\n}"
+        }
+      ],
+      "tpk": "4751639948312134387774597198520194004767062636187200939762157396756233154940group",
+      "tcm": "6112846535780510602914001042247823764520003499564112724179336621407162133395field",
+      "scm": "6960131082435473315667311147438802239167605383293543389300469362318064165550field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+
