@@ -48,6 +48,7 @@ impl UnitVisitor for StaticAnalyzingVisitor<'_> {
 
         // Set `non_async_external_call_seen` to false.
         self.non_async_external_call_seen = false;
+        self.returned_future_type = None;
 
         let external_inputs = function.input.iter().filter_map(|input| {
             record_program(self.state, self.current_unit, input.type_.kind())

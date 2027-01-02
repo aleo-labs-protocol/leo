@@ -30,6 +30,8 @@ pub struct StaticAnalyzingVisitor<'a> {
     pub variant: Option<Variant>,
     /// Whether or not a non-async external call has been seen in this function.
     pub non_async_external_call_seen: bool,
+    /// The first concrete `Final` (or tuple ending in `Final`) return type seen in the current function.
+    pub returned_future_type: Option<(TypeKind, Span)>,
 }
 
 impl StaticAnalyzingVisitor<'_> {
@@ -110,6 +112,40 @@ impl AstVisitor for StaticAnalyzingVisitor<'_> {
     }
 
     /* Statements */
+    fn visit_return(&mut self, input: &ReturnStatement) {
+        self.visit_expression(&input.expression, &Default::default());
+
+        // For tuple returns `(v1, ..., f)`, inspect the trailing expression directly so we see
+        // its concrete `Future` type rather than the enclosing tuple's expected return type.
+        let future_expr = match &input.expression {
+            Expression::Tuple(tuple) => tuple.elements.last(),
+            expr => Some(expr),
+        };
+        let Some(future_expr) = future_expr else {
+            return;
+        };
+
+        let Some(ty @ TypeKind::Future(_)) =
+            self.state.type_table.get(&future_expr.id()).map(|t| self.state.types.resolve(t))
+        else {
+            return;
+        };
+        let (future_ty, future_span) = (ty, future_expr.span());
+
+        if let Some((prev_ty, prev_span)) = &self.returned_future_type {
+            if !prev_ty.types_equivalent(&future_ty) {
+                self.emit_err(static_analyzer::mismatched_final_return_types(
+                    prev_ty,
+                    *prev_span,
+                    &future_ty,
+                    future_span,
+                ));
+            }
+        } else {
+            self.returned_future_type = Some((future_ty, future_span));
+        }
+    }
+
     fn visit_conditional(&mut self, input: &ConditionalStatement) {
         self.visit_expression(&input.condition, &Default::default());
 
