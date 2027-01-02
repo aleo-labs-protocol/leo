@@ -317,15 +317,20 @@ impl AstReconstructor for SsaConstPropagationVisitor<'_> {
                 }
             }
 
-            // Self-comparison: x == x -> true, x != x -> false
-            BinaryOperation::Eq if same_ssa_atom(&left, &right) => {
+            // Self-comparison (`x == x -> true`, `x != x -> false`) and empty-type equality
+            // (`a == b -> true`, `a != b -> false` for unit / zero-length array operands).
+            // Folding empty-type equality here keeps SSA constant propagation consistent with
+            // code generation, enabling downstream algebraic simplifications such as
+            // `x && (a == b) -> x` instead of emitting `and r0 true` that peephole later aliases
+            // into duplicate output registers.
+            BinaryOperation::Eq if same_ssa_atom(&left, &right) || self.both_empty_types(&left, &right) => {
                 self.changed = true;
                 let id = self.state.node_builder.next_id();
                 self.state.type_table.insert(id, Type::BOOLEAN);
                 let lit = Literal::boolean(true, span, id);
                 return (lit.into(), Some(Value::from(true)));
             }
-            BinaryOperation::Neq if same_ssa_atom(&left, &right) => {
+            BinaryOperation::Neq if same_ssa_atom(&left, &right) || self.both_empty_types(&left, &right) => {
                 self.changed = true;
                 let id = self.state.node_builder.next_id();
                 self.state.type_table.insert(id, Type::BOOLEAN);
@@ -629,5 +634,15 @@ impl AstReconstructor for SsaConstPropagationVisitor<'_> {
                 (ConditionalStatement { condition, then, otherwise, ..conditional }.into(), None)
             }
         }
+    }
+}
+
+impl SsaConstPropagationVisitor<'_> {
+    fn both_empty_types(&self, left: &Expression, right: &Expression) -> bool {
+        let left_empty =
+            self.state.type_table.get(&left.id()).is_some_and(|ty| self.state.types.resolve(ty).is_empty());
+        let right_empty =
+            self.state.type_table.get(&right.id()).is_some_and(|ty| self.state.types.resolve(ty).is_empty());
+        left_empty && right_empty
     }
 }
