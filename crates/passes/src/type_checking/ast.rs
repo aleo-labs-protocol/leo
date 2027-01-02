@@ -15,7 +15,7 @@
 // along with the Leo library. If not, see <https://www.gnu.org/licenses/>.
 
 use super::*;
-use crate::{BlockToFunctionRewriter, VariableType};
+use crate::{BlockToFunctionRewriter, Replacer, VariableType};
 
 use leo_ast::{
     TypeKind::{Future, Tuple},
@@ -210,9 +210,9 @@ impl TypeCheckingVisitor<'_> {
         // Check that the type of `inner` in `inner.name` is a composite.
         match ty {
             TypeKind::Err => TypeKind::Err,
-            TypeKind::Composite(ref composite) => {
+            TypeKind::Composite(ref composite_instance) => {
                 // Retrieve the composite definition associated with `identifier`.
-                let Some(composite) = self.lookup_composite(composite.path.expect_global_location()) else {
+                let Some(composite) = self.lookup_composite(composite_instance.path.expect_global_location()) else {
                     self.emit_err(crate::errors::type_checker::undefined_type(ty, input.inner.span()));
                     return TypeKind::Err;
                 };
@@ -220,9 +220,35 @@ impl TypeCheckingVisitor<'_> {
                 match composite.members.iter().find(|member| member.name() == input.name.name) {
                     // Case where `input.name` is a member of the composite.
                     Some(Member { type_, .. }) => {
+                        // Substitute the composite's const generic parameters with the instance's
+                        // const arguments so member types that reference template parameters
+                        // (such as `[u8; N]` on `W::[3]`) do not leak unbound parameters into
+                        // later passes like `ProcessingAsync`.
+                        let member_type = if !composite_instance.const_arguments.is_empty()
+                            && !composite.const_parameters.is_empty()
+                        {
+                            let const_param_map: HashMap<Symbol, Expression> = composite
+                                .const_parameters
+                                .iter()
+                                .map(|param| param.identifier().name)
+                                .zip(composite_instance.const_arguments.iter().cloned())
+                                .collect();
+                            let replace_expr = |expr: &Expression| match expr {
+                                Expression::Path(path) if path.is_local() => const_param_map
+                                    .get(&path.identifier().name)
+                                    .cloned()
+                                    .unwrap_or_else(|| expr.clone()),
+                                _ => expr.clone(),
+                            };
+                            Replacer::new(replace_expr, true /* refresh IDs */, self.state)
+                                .reconstruct_type(type_.kind().clone())
+                                .0
+                        } else {
+                            type_.kind().clone()
+                        };
                         // Check that the type of `input.name` is the same as `expected`.
-                        self.maybe_assert_type(type_.kind(), expected, input.span());
-                        type_.kind().clone()
+                        self.maybe_assert_type(&member_type, expected, input.span());
+                        member_type
                     }
                     // Case where `input.name` is not a member of the composite.
                     None => {
@@ -428,6 +454,24 @@ impl AstVisitor for TypeCheckingVisitor<'_> {
     fn visit_array_type(&mut self, input: &ArrayType) {
         self.visit_type(&input.element_type);
         self.visit_expression_infer_default_u32(&input.length);
+    }
+
+    fn visit_future_type(&mut self, input: &FutureType) {
+        // An explicit `Future` from another program may be embedded inside a lifted finalize
+        // signature when a caller transitively wraps an external `Final`. Its inputs were
+        // already validated in the defining program, so resolve any composite or const
+        // references inside them under that defining unit rather than requiring the outer
+        // caller to import transitive dependencies directly.
+        if let Some(location) = &input.location
+            && let Some(current_unit) = self.scope_state.unit_name
+            && location.program != current_unit
+        {
+            let prev_unit = self.scope_state.unit_name.replace(location.program);
+            input.inputs.iter().for_each(|ty| self.visit_type(ty));
+            self.scope_state.unit_name = prev_unit;
+            return;
+        }
+        input.inputs.iter().for_each(|ty| self.visit_type(ty));
     }
 
     fn visit_composite_type(&mut self, input: &CompositeType) {

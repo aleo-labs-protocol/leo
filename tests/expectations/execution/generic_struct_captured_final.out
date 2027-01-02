@@ -1,0 +1,179 @@
+program gcf_base.aleo;
+
+struct GcfBox__DdNwvQdfu7T:
+    xs as [u8; 3u32];
+    tag as u8;
+
+struct GcfBox__vEVJnptQI7:
+    xs as [u8; 1u32];
+    tag as u8;
+
+mapping out:
+    key as u8.public;
+    value as u8.public;
+
+function store_field:
+    input r0 as u8.private;
+    add r0 1u8 into r1;
+    add r0 2u8 into r2;
+    cast r0 r1 r2 into r3 as [u8; 3u32];
+    async store_field r3 into r4;
+    output r4 as gcf_base.aleo/store_field.future;
+
+finalize store_field:
+    input r0 as [u8; 3u32].public;
+    set r0[2u32] into out[0u8];
+
+function store_box:
+    input r0 as u8.private;
+    add r0 5u8 into r1;
+    cast r0 into r2 as [u8; 1u32];
+    cast r2 r1 into r3 as GcfBox__vEVJnptQI7;
+    async store_box r3 into r4;
+    output r4 as gcf_base.aleo/store_box.future;
+
+finalize store_box:
+    input r0 as GcfBox__vEVJnptQI7.public;
+    set r0.tag into out[1u8];
+
+constructor:
+    assert.eq edition 0u16;
+// --- Next Program --- //
+import gcf_base.aleo;
+program gcf_mid.aleo;
+
+function relay_box:
+    input r0 as u8.private;
+    call gcf_base.aleo/store_box r0 into r1;
+    async relay_box r1 into r2;
+    output r2 as gcf_mid.aleo/relay_box.future;
+
+finalize relay_box:
+    input r0 as gcf_base.aleo/store_box.future;
+    await r0;
+
+constructor:
+    assert.eq edition 0u16;
+// --- Next Program --- //
+import gcf_base.aleo;
+import gcf_mid.aleo;
+program gcf_top.aleo;
+
+function main:
+    input r0 as u8.private;
+    call gcf_base.aleo/store_field r0 into r1;
+    call gcf_mid.aleo/relay_box r0 into r2;
+    async main r1 r2 r0 into r3;
+    output r3 as gcf_top.aleo/main.future;
+
+finalize main:
+    input r0 as gcf_base.aleo/store_field.future;
+    input r1 as gcf_mid.aleo/relay_box.future;
+    input r2 as u8.public;
+    await r0;
+    await r1;
+    get gcf_base.aleo/out[0u8] into r3;
+    add r2 2u8 into r4;
+    assert.eq r3 r4;
+    get gcf_base.aleo/out[1u8] into r5;
+    add r2 5u8 into r6;
+    assert.eq r5 r6;
+
+constructor:
+    assert.eq edition 0u16;
+verified: true
+status: accepted
+{
+  "transitions": [
+    {
+      "id": "au1kwxe68p0p3nwzp2jvm40tchu078zdtwe0q4adhpsm96dtg4pncqqcjm4yw",
+      "program": "gcf_base.aleo",
+      "function": "store_field",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "27081700304116064993176265402260727930933408808316396542162332588553472478field",
+          "value": "ciphertext1qyqyfcup3tktf9k886dnlrucu79cnmnzlx0tvk5ytaq83lyukqqnxrsaqy8z2"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "2679615889059169420209728237726612655736626829968841706903618657898209527810field",
+          "value": "{\n  program_id: gcf_base.aleo,\n  function_name: store_field,\n  arguments: [\n    [\n  7u8,\n  8u8,\n  9u8\n]\n  ]\n}"
+        }
+      ],
+      "tpk": "6891467325537215812360639948150617521840689103231925051772837217366108066519group",
+      "tcm": "1931354810266438248192802234453518031282777764845323155149688124937046055472field",
+      "scm": "6960131082435473315667311147438802239167605383293543389300469362318064165550field"
+    },
+    {
+      "id": "au1pqhtyn2wrpaef27pz0sgrqs7dr5hfmhcpztzpxaepndk22ta2cfq3pnruw",
+      "program": "gcf_base.aleo",
+      "function": "store_box",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "7365361793153676844634752575183236031627306059007943844742396153011040460032field",
+          "value": "ciphertext1qyqr70a05kckyt4ulr5fgtesctv2jnmmexvh4ycaq6g89ns76t4xvzcspthmw"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "8251197378349964013292755932385939902228812774314105098915357801426062082834field",
+          "value": "{\n  program_id: gcf_base.aleo,\n  function_name: store_box,\n  arguments: [\n    {\n  xs: [\n    7u8\n  ],\n  tag: 12u8\n}\n  ]\n}"
+        }
+      ],
+      "tpk": "3454366114814413663219930313210244379582826866660681063279563908035776352250group",
+      "tcm": "7877050879226153613423510537697376024301672966594346594805447542366032844138field",
+      "scm": "6960131082435473315667311147438802239167605383293543389300469362318064165550field"
+    },
+    {
+      "id": "au1ah75750hl6qknwgwh8ec8ywnlsxd67mxc3saermk2fjvzd4d7vpsa9qvfa",
+      "program": "gcf_mid.aleo",
+      "function": "relay_box",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "1371354155978073274250267686207650729325951731368803476738902556948011504320field",
+          "value": "ciphertext1qyqyyqhrv7ny06lr9dglkzya7jrgmvvdptfpwe5mw7nzhhe0d495qpg4lhjv6"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "8287041143915448358486418662100417529225391256411683257339276478265690908108field",
+          "value": "{\n  program_id: gcf_mid.aleo,\n  function_name: relay_box,\n  arguments: [\n    {\n      program_id: gcf_base.aleo,\n      function_name: store_box,\n      arguments: [\n        {\n  xs: [\n    7u8\n  ],\n  tag: 12u8\n}\n      ]\n    }\n  \n  ]\n}"
+        }
+      ],
+      "tpk": "92102781757547310329568320304536509515479625963964655936588696114517265851group",
+      "tcm": "5624434981682835110633164494687571746204337926901308822154229460756940310218field",
+      "scm": "6960131082435473315667311147438802239167605383293543389300469362318064165550field"
+    },
+    {
+      "id": "au1uxcqquheuxwasnfyqzxlefrvyn5v2n9wlw7jh5l24s9geknavursc5j54v",
+      "program": "gcf_top.aleo",
+      "function": "main",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "7489531996052544284844773387953623835291457768570848195887341146584045753431field",
+          "value": "ciphertext1qyq0wlckzq9c3g9vjgnesqd8ekyzzshsquun0vmjctwq20ejc332xyggd34dp"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "4639990139980491710240998638418574288851863399712418180910236365698706753006field",
+          "value": "{\n  program_id: gcf_top.aleo,\n  function_name: main,\n  arguments: [\n    {\n      program_id: gcf_base.aleo,\n      function_name: store_field,\n      arguments: [\n        [\n  7u8,\n  8u8,\n  9u8\n]\n      ]\n    },\n    {\n      program_id: gcf_mid.aleo,\n      function_name: relay_box,\n      arguments: [\n        {\n          program_id: gcf_base.aleo,\n          function_name: store_box,\n          arguments: [\n            {\n  xs: [\n    7u8\n  ],\n  tag: 12u8\n}\n          ]\n        }\n      \n      ]\n    },\n    7u8\n  ]\n}"
+        }
+      ],
+      "tpk": "4751639948312134387774597198520194004767062636187200939762157396756233154940group",
+      "tcm": "6112846535780510602914001042247823764520003499564112724179336621407162133395field",
+      "scm": "6960131082435473315667311147438802239167605383293543389300469362318064165550field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+
