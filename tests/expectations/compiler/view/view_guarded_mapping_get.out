@@ -1,0 +1,112 @@
+program test.aleo;
+
+struct Entry:
+    a as u8;
+    b as u32;
+
+mapping m:
+    key as u8.public;
+    value as u8.public;
+
+mapping entries:
+    key as u8.public;
+    value as Entry.public;
+
+mapping arrs:
+    key as u8.public;
+    value as [u8; 3u32].public;
+
+function dummy:
+    input r0 as u32.private;
+    output r0 as u32.private;
+
+view get_or_default:
+    input r0 as u8.public;
+    contains m[r0] into r1;
+    get.or_use m[r0] 0u8 into r2;
+    ternary r1 r2 77u8 into r3;
+    output r3 as u8.public;
+
+view inverted_guard:
+    input r0 as u8.public;
+    contains m[r0] into r1;
+    not r1 into r2;
+    get.or_use m[r0] 0u8 into r3;
+    ternary r2 77u8 r3 into r4;
+    output r4 as u8.public;
+
+view computed_branch:
+    input r0 as u8.public;
+    contains m[r0] into r1;
+    get.or_use m[r0] 0u8 into r2;
+    add r2 1u8 into r3;
+    ternary r1 r3 77u8 into r4;
+    output r4 as u8.public;
+
+view assert_if_present:
+    input r0 as u8.public;
+    contains m[r0] into r1;
+    get.or_use m[r0] 0u8 into r2;
+    not r1 into r3;
+    is.eq r2 5u8 into r4;
+    or r4 r3 into r5;
+    assert.eq r5 true;
+    output 77u8 as u8.public;
+
+view guarded_by_flag:
+    input r0 as u8.public;
+    input r1 as boolean.public;
+    contains m[r0] into r2;
+    not r1 into r3;
+    or r2 r3 into r4;
+    assert.eq r4 true;
+    get.or_use m[r0] 0u8 into r5;
+    ternary r1 r5 77u8 into r6;
+    output r6 as u8.public;
+
+view ternary_get:
+    input r0 as u8.public;
+    contains m[r0] into r1;
+    get.or_use m[r0] 0u8 into r2;
+    ternary r1 r2 77u8 into r3;
+    output r3 as u8.public;
+
+view nested_early_return:
+    input r0 as u8.public;
+    input r1 as boolean.public;
+    contains m[r0] into r2;
+    not r2 into r3;
+    and r1 r3 into r4;
+    get.or_use m[r0] 0u8 into r5;
+    ternary r1 r5 88u8 into r6;
+    ternary r4 77u8 r6 into r7;
+    output r7 as u8.public;
+
+view struct_value:
+    input r0 as u8.public;
+    contains entries[r0] into r1;
+    cast 0u8 0u32 into r2 as Entry;
+    get.or_use entries[r0] r2 into r3;
+    ternary r1 r3.a 1u8 into r4;
+    ternary r1 r3.b 2u32 into r5;
+    cast r4 r5 into r6 as Entry;
+    output r6 as Entry.public;
+
+view array_value:
+    input r0 as u8.public;
+    contains arrs[r0] into r1;
+    cast 0u8 0u8 0u8 into r2 as [u8; 3u32];
+    get.or_use arrs[r0] r2 into r3;
+    ternary r1 r3[0u32] 1u8 into r4;
+    ternary r1 r3[1u32] 2u8 into r5;
+    ternary r1 r3[2u32] 3u8 into r6;
+    cast r4 r5 r6 into r7 as [u8; 3u32];
+    output r7 as [u8; 3u32].public;
+
+view unconditional_get:
+    input r0 as u8.public;
+    get m[r0] into r1;
+    output r1 as u8.public;
+
+constructor:
+    assert.eq edition 0u16;
