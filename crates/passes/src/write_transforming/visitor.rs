@@ -25,6 +25,7 @@ use leo_ast::{
     Expression,
     Identifier,
     IntegerType,
+    Library,
     Literal,
     MemberAccess,
     Node as _,
@@ -295,8 +296,10 @@ impl AstVisitor for WriteTransformingFiller<'_> {
 impl WriteTransformingFiller<'_> {
     fn fill(&mut self, program: &Program) {
         for stub in program.stubs.iter() {
-            if let (_, Stub::FromLeo { program, .. }) = stub {
-                self.fill(program);
+            match stub {
+                (_, Stub::FromLeo { program, .. }) => self.fill(program),
+                (_, Stub::FromLibrary { library, .. }) => self.fill_library(library),
+                (_, Stub::FromAleo { .. }) => {}
             }
         }
         for (_, module) in program.modules.iter() {
@@ -310,6 +313,26 @@ impl WriteTransformingFiller<'_> {
                 self.0.program = scope.program_id.as_symbol();
                 self.visit_block(&function.block);
             }
+        }
+    }
+
+    fn fill_library(&mut self, library: &Library) {
+        for stub in library.stubs.iter() {
+            match stub {
+                (_, Stub::FromLeo { program, .. }) => self.fill(program),
+                (_, Stub::FromLibrary { library, .. }) => self.fill_library(library),
+                (_, Stub::FromAleo { .. }) => {}
+            }
+        }
+        for (_, module) in library.modules.iter() {
+            self.0.program = module.unit_name;
+            for (_, function) in module.functions.iter() {
+                self.visit_block(&function.block);
+            }
+        }
+        self.0.program = library.name;
+        for (_, function) in library.functions.iter() {
+            self.visit_block(&function.block);
         }
     }
 
