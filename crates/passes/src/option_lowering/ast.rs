@@ -73,6 +73,30 @@ impl leo_ast::AstReconstructor for OptionLoweringVisitor<'_> {
         )
     }
 
+    fn reconstruct_future_type(&mut self, input: FutureType) -> (TypeKind, Self::AdditionalOutput) {
+        let target_scope = input.location.as_ref().and_then(|loc| {
+            let target_program = loc.program;
+            let target_module = if loc.path.len() > 1 { loc.path[..loc.path.len() - 1].to_vec() } else { vec![] };
+            (target_program != self.program || target_module != self.module).then_some((target_program, target_module))
+        });
+        if let Some((target_program, target_module)) = target_scope {
+            let future_ty = self.in_unit_scope(target_program, &target_module, |slf| {
+                TypeKind::Future(FutureType {
+                    inputs: input.inputs.into_iter().map(|ty| slf.reconstruct_type(ty).0).collect(),
+                    ..input
+                })
+            });
+            return (future_ty, Default::default());
+        }
+        (
+            TypeKind::Future(FutureType {
+                inputs: input.inputs.into_iter().map(|input| self.reconstruct_type(input).0).collect(),
+                ..input
+            }),
+            Default::default(),
+        )
+    }
+
     /* Expressions */
     fn reconstruct_expression(
         &mut self,
@@ -81,6 +105,14 @@ impl leo_ast::AstReconstructor for OptionLoweringVisitor<'_> {
     ) -> (Expression, Self::AdditionalOutput) {
         // Handle `None` literal separately
         if let Expression::Literal(Literal { variant: LiteralVariant::None, .. }) = input {
+            if let Some(TypeKind::Composite(ct)) = additional {
+                let loc = ct.path.expect_global_location();
+                if let Some(val_ty) = self.optional_wrapper_val_ty(loc).cloned() {
+                    let target_program = loc.program;
+                    let none_expr = self.in_unit_scope(target_program, &[], |slf| slf.wrap_none(&val_ty, input.id()));
+                    return (none_expr, vec![]);
+                }
+            }
             let Some(TypeKind::Optional(OptionalType { inner })) =
                 self.state.type_table.get(&input.id()).map(|t| self.state.types.resolve(t))
             else {
@@ -91,7 +123,7 @@ impl leo_ast::AstReconstructor for OptionLoweringVisitor<'_> {
         }
 
         // Reconstruct the expression based on its variant
-        let (expr, stmts) = match input {
+        let (expr, mut stmts) = match input {
             Expression::Intrinsic(e) => self.reconstruct_intrinsic(*e, additional),
             Expression::Async(e) => self.reconstruct_async(e, additional),
             Expression::Array(e) => self.reconstruct_array(e, additional),
@@ -113,16 +145,63 @@ impl leo_ast::AstReconstructor for OptionLoweringVisitor<'_> {
             Expression::Unit(e) => self.reconstruct_unit(e, additional),
         };
 
-        // Optionally wrap in an optional if expected type is `Optional<T>`
-        if let Some(TypeKind::Optional(OptionalType { inner })) = additional {
+        // Optionally wrap in an optional if expected type is `Optional<T>` (or a lowered optional
+        // wrapper struct), or coerce between lowered optional wrapper structs owned by different
+        // compilation units.
+        if let Some(expected_unlowered) = additional {
             let actual_expr_type =
                 self.state.types.resolve(self.state.type_table.get(&expr.id()).expect(
                     "Type table must contain type for this expression ID; IDs are not modified during lowering",
                 ));
 
-            if actual_expr_type.can_coerce_to(inner) {
-                return (self.wrap_optional_value(expr, *inner.clone()), stmts);
+            let expected_inner_opt = match expected_unlowered {
+                TypeKind::Optional(OptionalType { inner }) => Some((None, inner.as_ref().clone())),
+                TypeKind::Composite(comp) => {
+                    let loc = comp.path.expect_global_location();
+                    self.optional_wrapper_val_ty(loc).cloned().map(|val_ty| {
+                        let target_program = loc.program;
+                        let target_module =
+                            if loc.path.len() > 1 { loc.path[..loc.path.len() - 1].to_vec() } else { vec![] };
+                        (Some((target_program, target_module)), val_ty)
+                    })
+                }
+                _ => None,
+            };
+
+            if let Some((target_scope, inner)) = expected_inner_opt {
+                let unlowered_inner = self.unlower_optional_type(&inner);
+                if actual_expr_type.can_coerce_to(&unlowered_inner) {
+                    let wrapped = match target_scope {
+                        Some((target_program, target_module)) => {
+                            self.in_unit_scope(target_program, &target_module, |slf| {
+                                slf.wrap_optional_value(expr, inner.clone())
+                            })
+                        }
+                        None => self.wrap_optional_value(expr, inner.clone()),
+                    };
+                    return (wrapped, stmts);
+                }
             }
+
+            let expected_lowered = match &expected_unlowered {
+                TypeKind::Optional(OptionalType { inner }) => {
+                    let lowered_inner = self.reconstruct_type((**inner).clone()).0;
+                    let struct_name = crate::make_optional_struct_symbol(&lowered_inner);
+                    let loc = Location::new(self.program, vec![struct_name]);
+                    if self.composites.contains_key(&loc) {
+                        TypeKind::Composite(CompositeType {
+                            path: Path::from(Identifier::new(struct_name, self.state.node_builder.next_id()))
+                                .to_global(loc),
+                            const_arguments: vec![],
+                        })
+                    } else {
+                        self.reconstruct_type(expected_unlowered.clone()).0
+                    }
+                }
+                _ => self.reconstruct_type(expected_unlowered.clone()).0,
+            };
+            let expr = self.coerce_expression_to_type(expr, &actual_expr_type, &expected_lowered, &mut stmts);
+            return (expr, stmts);
         }
 
         (expr, stmts)
@@ -135,6 +214,13 @@ impl leo_ast::AstReconstructor for OptionLoweringVisitor<'_> {
     ) -> (Expression, Self::AdditionalOutput) {
         let (array, mut stmts_array) = self.reconstruct_expression(input.array, &None);
         let (index, mut stmts_index) = self.reconstruct_expression(input.index, &None);
+
+        if let Some(TypeKind::Array(array_ty)) =
+            self.state.type_table.get(&array.id()).map(|t| self.state.types.resolve(t))
+        {
+            let elem_ty_id = self.state.types.intern(&array_ty.element_type);
+            self.state.type_table.insert(input.id, elem_ty_id);
+        }
 
         input.array = array;
         input.index = index;
@@ -156,6 +242,10 @@ impl leo_ast::AstReconstructor for OptionLoweringVisitor<'_> {
                     panic!("guaranteed by type checking");
                 };
 
+                // Capture the inner `T` before reconstructing the receiver, handling both
+                // unlowered `Optional<T>` and already-lowered optional wrapper structs.
+                let inner = self.extract_optional_inner_ty(optional_expr.id());
+
                 let (reconstructed_optional_expr, mut stmts) =
                     self.reconstruct_expression(optional_expr.clone(), &None);
 
@@ -169,11 +259,6 @@ impl leo_ast::AstReconstructor for OptionLoweringVisitor<'_> {
                     name: Identifier::new(Symbol::intern("val"), self.state.node_builder.next_id()),
                     span: Span::default(),
                     id: self.state.node_builder.next_id(),
-                };
-                let Some(TypeKind::Optional(OptionalType { inner })) =
-                    self.state.type_table.get(&optional_expr.id()).map(|t| self.state.types.resolve(t))
-                else {
-                    panic!("guaranteed by type checking");
                 };
                 let inner_ty = self.state.types.intern(&inner);
                 self.state.type_table.insert(val_access.id(), inner_ty);
@@ -203,18 +288,15 @@ impl leo_ast::AstReconstructor for OptionLoweringVisitor<'_> {
                     panic!("unwrap_or must have 2 arguments: optional and default");
                 };
 
+                // Capture the inner `T` before reconstructing the receiver, handling both
+                // unlowered `Optional<T>` and already-lowered optional wrapper structs.
+                let expected_inner_type = self.extract_optional_inner_ty(optional_expr.id());
+
                 let (reconstructed_optional_expr, mut stmts1) =
                     self.reconstruct_expression(optional_expr.clone(), &None);
 
-                // Extract the inner type from the expected type of the optional argument.
-                let Some(TypeKind::Optional(OptionalType { inner: expected_inner_type })) =
-                    self.state.type_table.get(&optional_expr.id()).map(|t| self.state.types.resolve(t))
-                else {
-                    panic!("guaranteed by type checking")
-                };
-
                 let (reconstructed_fallback_expr, stmts2) =
-                    self.reconstruct_expression(default_expr.clone(), &Some(*expected_inner_type.clone()));
+                    self.reconstruct_expression(default_expr.clone(), &Some(expected_inner_type.clone()));
 
                 // Bind the receiver so `.is_some` and `.val` don't duplicate its subtree.
                 let (bind_stmt, receiver) = self.bind_optional_receiver(reconstructed_optional_expr);
@@ -286,6 +368,21 @@ impl leo_ast::AstReconstructor for OptionLoweringVisitor<'_> {
     ) -> (Expression, Self::AdditionalOutput) {
         let (inner, stmts_inner) = self.reconstruct_expression(input.inner, &None);
 
+        if let Some(TypeKind::Composite(comp)) =
+            self.state.type_table.get(&inner.id()).map(|t| self.state.types.resolve(t))
+        {
+            let loc = comp.path.expect_global_location();
+            if let Some(member_ty) = self
+                .composites
+                .get(loc)
+                .and_then(|c| c.members.iter().find(|m| m.identifier.name == input.name.name))
+                .map(|m| m.type_.kind().clone())
+            {
+                let member_ty_id = self.state.types.intern(&member_ty);
+                self.state.type_table.insert(input.id, member_ty_id);
+            }
+        }
+
         input.inner = inner;
 
         (input.into(), stmts_inner)
@@ -300,14 +397,9 @@ impl leo_ast::AstReconstructor for OptionLoweringVisitor<'_> {
         let expected_element_type = additional
             .clone()
             .or_else(|| self.state.type_table.get(&input.id).map(|t| self.state.types.resolve(t)))
-            .and_then(|mut ty| {
-                if let TypeKind::Optional(inner) = ty {
-                    ty = *inner.inner;
-                }
-                match ty {
-                    TypeKind::Array(array_ty) => Some(*array_ty.element_type),
-                    _ => None,
-                }
+            .and_then(|ty| match self.unwrap_optional_or_wrapper(ty) {
+                TypeKind::Array(array_ty) => Some(*array_ty.element_type),
+                _ => None,
             });
 
         // Use expected type (if available) for `expr`
@@ -330,6 +422,14 @@ impl leo_ast::AstReconstructor for OptionLoweringVisitor<'_> {
     ) -> (Expression, Self::AdditionalOutput) {
         let (tuple, stmts) = self.reconstruct_expression(input.tuple, &None);
 
+        if let Some(TypeKind::Tuple(tuple_ty)) =
+            self.state.type_table.get(&tuple.id()).map(|t| self.state.types.resolve(t))
+            && let Some(elem_ty) = tuple_ty.elements().get(input.index.value())
+        {
+            let elem_ty_id = self.state.types.intern(elem_ty);
+            self.state.type_table.insert(input.id, elem_ty_id);
+        }
+
         input.tuple = tuple;
 
         (input.into(), stmts)
@@ -343,16 +443,9 @@ impl leo_ast::AstReconstructor for OptionLoweringVisitor<'_> {
         let expected_element_type = additional
             .clone()
             .or_else(|| self.state.type_table.get(&input.id).map(|t| self.state.types.resolve(t)))
-            .and_then(|mut ty| {
-                // Unwrap Optional if any
-                if let TypeKind::Optional(inner) = ty {
-                    ty = *inner.inner;
-                }
-                // Expect Array type
-                match ty {
-                    TypeKind::Array(array_ty) => Some(*array_ty.element_type),
-                    _ => None,
-                }
+            .and_then(|ty| match self.unwrap_optional_or_wrapper(ty) {
+                TypeKind::Array(array_ty) => Some(*array_ty.element_type),
+                _ => None,
             })
             .expect("guaranteed by type checking");
 
@@ -376,7 +469,16 @@ impl leo_ast::AstReconstructor for OptionLoweringVisitor<'_> {
         _additional: &Self::AdditionalInput,
     ) -> (Expression, Self::AdditionalOutput) {
         let (left, mut stmts_left) = self.reconstruct_expression(input.left, &None);
-        let (right, mut stmts_right) = self.reconstruct_expression(input.right, &None);
+        let right_expected = if matches!(input.op, BinaryOperation::Eq | BinaryOperation::Neq) {
+            self.state
+                .type_table
+                .get(&left.id())
+                .map(|t| self.state.types.resolve(t))
+                .filter(|ty| matches!(ty, TypeKind::Composite(_) | TypeKind::Array(_) | TypeKind::Tuple(_)))
+        } else {
+            None
+        };
+        let (right, mut stmts_right) = self.reconstruct_expression(input.right, &right_expected);
 
         input.left = left;
         input.right = right;
@@ -393,6 +495,9 @@ impl leo_ast::AstReconstructor for OptionLoweringVisitor<'_> {
         _additional: &Self::AdditionalInput,
     ) -> (Expression, Self::AdditionalOutput) {
         let callee_location = input.function.expect_global_location();
+        let callee_program = callee_location.program;
+        let callee_module =
+            if callee_location.path.len() > 1 { &callee_location.path[..callee_location.path.len() - 1] } else { &[] };
         let func_symbol = self
             .state
             .symbol_table
@@ -402,19 +507,23 @@ impl leo_ast::AstReconstructor for OptionLoweringVisitor<'_> {
 
         let mut all_stmts = Vec::new();
 
-        // Reconstruct const arguments with expected types
+        // Reconstruct const arguments with expected types lowered in the callee's unit
         let mut const_arguments = Vec::with_capacity(input.const_arguments.len());
         for (arg, param) in input.const_arguments.into_iter().zip(func_symbol.function.const_parameters.iter()) {
-            let expected_type = Some(param.type_.kind().clone());
+            let expected_type = Some(self.in_unit_scope(callee_program, callee_module, |slf| {
+                slf.reconstruct_type(param.type_.kind().clone()).0
+            }));
             let (expr, mut stmts) = self.reconstruct_expression(arg, &expected_type);
             all_stmts.append(&mut stmts);
             const_arguments.push(expr);
         }
 
-        // Reconstruct normal arguments with expected types
+        // Reconstruct normal arguments with expected types lowered in the callee's unit
         let mut arguments = Vec::with_capacity(input.arguments.len());
         for (arg, param) in input.arguments.into_iter().zip(func_symbol.function.input.iter()) {
-            let expected_type = Some(param.type_.kind().clone());
+            let expected_type = Some(self.in_unit_scope(callee_program, callee_module, |slf| {
+                slf.reconstruct_type(param.type_.kind().clone()).0
+            }));
             let (expr, mut stmts) = self.reconstruct_expression(arg, &expected_type);
             all_stmts.append(&mut stmts);
             arguments.push(expr);
@@ -422,6 +531,14 @@ impl leo_ast::AstReconstructor for OptionLoweringVisitor<'_> {
 
         input.const_arguments = const_arguments;
         input.arguments = arguments;
+
+        if let TypeKind::Optional(opt) = func_symbol.function.output_type {
+            let lowered_output = self.in_unit_scope(callee_program, callee_module, |slf| {
+                slf.reconstruct_type(TypeKind::Optional(opt.clone())).0
+            });
+            let lowered_output_id = self.state.types.intern(&lowered_output);
+            self.state.type_table.insert(input.id, lowered_output_id);
+        }
 
         (input.into(), all_stmts)
     }
@@ -476,35 +593,49 @@ impl leo_ast::AstReconstructor for OptionLoweringVisitor<'_> {
         mut input: CompositeExpression,
         additional: &Option<TypeKind>,
     ) -> (Expression, Self::AdditionalOutput) {
-        let (const_parameters, member_types): (Vec<TypeKind>, IndexMap<Symbol, TypeKind>) = {
-            let mut ty = additional
+        let (const_parameters, member_types, expected_composite_ty): (
+            Vec<TypeKind>,
+            IndexMap<Symbol, TypeKind>,
+            TypeKind,
+        ) = {
+            let ty = additional
                 .clone()
                 .or_else(|| self.state.type_table.get(&input.id).map(|t| self.state.types.resolve(t)))
                 .expect("type checked");
 
-            if let TypeKind::Optional(inner) = ty {
-                ty = *inner.inner;
-            }
-
-            if let TypeKind::Composite(composite) = ty {
+            if let TypeKind::Composite(composite) = self.unwrap_optional_or_wrapper(ty) {
                 let composite_location = composite.path.expect_global_location();
+                let composite_program = composite_location.program;
+                let composite_module = if composite_location.path.len() > 1 {
+                    &composite_location.path[..composite_location.path.len() - 1]
+                } else {
+                    &[]
+                };
                 let composite_def = self
                     .state
                     .symbol_table
                     .lookup_record(self.program, composite_location)
                     .or_else(|| self.state.symbol_table.lookup_struct(self.program, composite_location))
                     .or_else(|| self.composites.get(composite_location))
-                    .expect("guaranteed by type checking");
+                    .expect("guaranteed by type checking")
+                    .clone();
 
-                let const_parameters =
-                    composite_def.const_parameters.iter().map(|param| param.type_.kind().clone()).collect();
-                let member_types = composite_def
-                    .members
-                    .iter()
-                    .map(|member| (member.identifier.name, member.type_.kind().clone()))
-                    .collect();
+                let const_parameters = self.in_unit_scope(composite_program, composite_module, |slf| {
+                    composite_def
+                        .const_parameters
+                        .iter()
+                        .map(|param| slf.reconstruct_type(param.type_.kind().clone()).0)
+                        .collect()
+                });
+                let member_types = self.in_unit_scope(composite_program, composite_module, |slf| {
+                    composite_def
+                        .members
+                        .iter()
+                        .map(|member| (member.identifier.name, slf.reconstruct_type(member.type_.kind().clone()).0))
+                        .collect()
+                });
 
-                (const_parameters, member_types)
+                (const_parameters, member_types, TypeKind::Composite(composite))
             } else {
                 panic!("expected TypeKind::Composite")
             }
@@ -548,7 +679,7 @@ impl leo_ast::AstReconstructor for OptionLoweringVisitor<'_> {
         // Reconstruct the struct update base, if any.
         let base_stmts = match input.base.take() {
             Some(base) => {
-                let (expr, stmts) = self.reconstruct_expression(*base, &None);
+                let (expr, stmts) = self.reconstruct_expression(*base, &Some(expected_composite_ty));
                 input.base = Some(Box::new(expr));
                 stmts
             }
@@ -583,6 +714,12 @@ impl leo_ast::AstReconstructor for OptionLoweringVisitor<'_> {
         stmts_condition.append(&mut stmts_if_true);
         stmts_condition.append(&mut stmts_if_false);
 
+        // Keep the type table in sync with the lowered branch types without mutating
+        // `legacy_storage_options` for dynamic storage optionals that are immediately unwrapped.
+        if let Some(branch_ty) = self.state.type_table.get(&input.if_true.id()) {
+            self.state.type_table.insert(input.id, branch_ty);
+        }
+
         (input.into(), stmts_condition)
     }
 
@@ -595,17 +732,9 @@ impl leo_ast::AstReconstructor for OptionLoweringVisitor<'_> {
         let expected_types = additional
             .clone()
             .or_else(|| self.state.type_table.get(&input.id).map(|t| self.state.types.resolve(t)))
-            .and_then(|mut ty| {
-                // Unwrap Optional if any
-                if let TypeKind::Optional(inner) = ty {
-                    ty = *inner.inner;
-                }
-
-                // Expect Tuple type
-                match ty {
-                    TypeKind::Tuple(tuple_ty) => Some(tuple_ty.elements.clone()),
-                    _ => None,
-                }
+            .and_then(|ty| match self.unwrap_optional_or_wrapper(ty) {
+                TypeKind::Tuple(tuple_ty) => Some(tuple_ty.elements.clone()),
+                _ => None,
             })
             .expect("guaranteed by type checking");
 
@@ -640,27 +769,36 @@ impl leo_ast::AstReconstructor for OptionLoweringVisitor<'_> {
     fn reconstruct_assert(&mut self, mut input: AssertStatement) -> (Statement, Self::AdditionalOutput) {
         let mut all_stmts = Vec::new();
 
-        input.variant = match input.variant {
-            AssertVariant::Assert(expr) => {
-                let (expr, mut stmts) = self.reconstruct_expression(expr, &None);
-                all_stmts.append(&mut stmts);
-                AssertVariant::Assert(expr)
-            }
-            AssertVariant::AssertEq(left, right) => {
-                let (left, mut stmts_left) = self.reconstruct_expression(left, &None);
-                let (right, mut stmts_right) = self.reconstruct_expression(right, &None);
-                all_stmts.append(&mut stmts_left);
-                all_stmts.append(&mut stmts_right);
-                AssertVariant::AssertEq(left, right)
-            }
-            AssertVariant::AssertNeq(left, right) => {
-                let (left, mut stmts_left) = self.reconstruct_expression(left, &None);
-                let (right, mut stmts_right) = self.reconstruct_expression(right, &None);
-                all_stmts.append(&mut stmts_left);
-                all_stmts.append(&mut stmts_right);
-                AssertVariant::AssertNeq(left, right)
-            }
-        };
+        input.variant =
+            match input.variant {
+                AssertVariant::Assert(expr) => {
+                    let (expr, mut stmts) = self.reconstruct_expression(expr, &None);
+                    all_stmts.append(&mut stmts);
+                    AssertVariant::Assert(expr)
+                }
+                AssertVariant::AssertEq(left, right) => {
+                    let (left, mut stmts_left) = self.reconstruct_expression(left, &None);
+                    let right_expected =
+                        self.state.type_table.get(&left.id()).map(|t| self.state.types.resolve(t)).filter(|ty| {
+                            matches!(ty, TypeKind::Composite(_) | TypeKind::Array(_) | TypeKind::Tuple(_))
+                        });
+                    let (right, mut stmts_right) = self.reconstruct_expression(right, &right_expected);
+                    all_stmts.append(&mut stmts_left);
+                    all_stmts.append(&mut stmts_right);
+                    AssertVariant::AssertEq(left, right)
+                }
+                AssertVariant::AssertNeq(left, right) => {
+                    let (left, mut stmts_left) = self.reconstruct_expression(left, &None);
+                    let right_expected =
+                        self.state.type_table.get(&left.id()).map(|t| self.state.types.resolve(t)).filter(|ty| {
+                            matches!(ty, TypeKind::Composite(_) | TypeKind::Array(_) | TypeKind::Tuple(_))
+                        });
+                    let (right, mut stmts_right) = self.reconstruct_expression(right, &right_expected);
+                    all_stmts.append(&mut stmts_left);
+                    all_stmts.append(&mut stmts_right);
+                    AssertVariant::AssertNeq(left, right)
+                }
+            };
 
         (input.into(), all_stmts)
     }
