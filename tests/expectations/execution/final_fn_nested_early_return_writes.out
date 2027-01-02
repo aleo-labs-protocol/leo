@@ -1,0 +1,672 @@
+program smith_wr.aleo;
+
+mapping m:
+    key as u8.public;
+    value as u8.public;
+
+function e0:
+    input r0 as u8.private;
+    async e0 r0 into r1;
+    output r1 as smith_wr.aleo/e0.future;
+
+finalize e0:
+    input r0 as u8.public;
+    gt r0 1u8 into r1;
+    gt r0 2u8 into r2;
+    and r1 r2 into r3;
+    gt r0 3u8 into r4;
+    and r3 r4 into r5;
+    branch.eq r5 false to end_then_0_0;
+    branch.eq true true to end_otherwise_0_1;
+    position end_then_0_0;
+    set r0 into m[1u8];
+    set r0 into m[2u8];
+    set r0 into m[3u8];
+    set r0 into m[4u8];
+    set r0 into m[5u8];
+    set r0 into m[6u8];
+    set r0 into m[7u8];
+    set r0 into m[8u8];
+    set r0 into m[9u8];
+    set r0 into m[10u8];
+    set r0 into m[11u8];
+    position end_otherwise_0_1;
+
+function e1:
+    input r0 as u8.private;
+    async e1 r0 into r1;
+    output r1 as smith_wr.aleo/e1.future;
+
+finalize e1:
+    input r0 as u8.public;
+    gt r0 1u8 into r1;
+    gt r0 3u8 into r2;
+    and r1 r2 into r3;
+    gt r0 5u8 into r4;
+    gt r0 8u8 into r5;
+    and r4 r5 into r6;
+    and r3 r6 into r7;
+    branch.eq r7 false to end_then_0_0;
+    branch.eq r5 false to end_then_1_2;
+    branch.eq true true to end_otherwise_1_3;
+    position end_then_1_2;
+    assert.eq 99u8 r0;
+    get m[11u8] into r8;
+    assert.eq r8 r0;
+    position end_otherwise_1_3;
+    branch.eq true true to end_otherwise_0_1;
+    position end_then_0_0;
+    set r0 into m[1u8];
+    set r0 into m[2u8];
+    set r0 into m[3u8];
+    set r0 into m[4u8];
+    set r0 into m[5u8];
+    set r0 into m[6u8];
+    set r0 into m[7u8];
+    set r0 into m[8u8];
+    set r0 into m[9u8];
+    set r0 into m[10u8];
+    set r0 into m[11u8];
+    gt r0 8u8 into r9;
+    branch.eq r9 false to end_then_1_4;
+    assert.eq r0 99u8;
+    branch.eq true true to end_otherwise_1_5;
+    position end_then_1_4;
+    assert.eq r0 r0;
+    get m[11u8] into r10;
+    assert.eq r10 r0;
+    position end_otherwise_1_5;
+    position end_otherwise_0_1;
+
+function e2:
+    input r0 as u8.private;
+    async e2 r0 into r1;
+    output r1 as smith_wr.aleo/e2.future;
+
+finalize e2:
+    input r0 as u8.public;
+    is.eq r0 0u8 into r1;
+    branch.eq r1 false to end_then_0_0;
+    branch.eq r1 false to end_then_1_2;
+    branch.eq true true to end_otherwise_1_3;
+    position end_then_1_2;
+    is.eq r0 1u8 into r2;
+    branch.eq r2 false to end_then_2_4;
+    assert.eq 10u8 20u8;
+    branch.eq true true to end_otherwise_2_5;
+    position end_then_2_4;
+    is.eq r0 2u8 into r3;
+    branch.eq r3 false to end_then_3_6;
+    assert.eq 10u8 30u8;
+    branch.eq true true to end_otherwise_3_7;
+    position end_then_3_6;
+    assert.eq 10u8 r0;
+    get m[11u8] into r4;
+    assert.eq r4 r0;
+    position end_otherwise_3_7;
+    position end_otherwise_2_5;
+    position end_otherwise_1_3;
+    branch.eq true true to end_otherwise_0_1;
+    position end_then_0_0;
+    is.eq r0 1u8 into r5;
+    branch.eq r5 false to end_then_1_8;
+    branch.eq r1 false to end_then_2_10;
+    assert.eq 20u8 10u8;
+    branch.eq true true to end_otherwise_2_11;
+    position end_then_2_10;
+    branch.eq r5 false to end_then_3_12;
+    branch.eq true true to end_otherwise_3_13;
+    position end_then_3_12;
+    is.eq r0 2u8 into r6;
+    branch.eq r6 false to end_then_4_14;
+    assert.eq 20u8 30u8;
+    branch.eq true true to end_otherwise_4_15;
+    position end_then_4_14;
+    assert.eq 20u8 r0;
+    get m[11u8] into r7;
+    assert.eq r7 r0;
+    position end_otherwise_4_15;
+    position end_otherwise_3_13;
+    position end_otherwise_2_11;
+    branch.eq true true to end_otherwise_1_9;
+    position end_then_1_8;
+    is.eq r0 2u8 into r8;
+    branch.eq r8 false to end_then_2_16;
+    branch.eq r1 false to end_then_3_18;
+    assert.eq 30u8 10u8;
+    branch.eq true true to end_otherwise_3_19;
+    position end_then_3_18;
+    branch.eq r5 false to end_then_4_20;
+    assert.eq 30u8 20u8;
+    branch.eq true true to end_otherwise_4_21;
+    position end_then_4_20;
+    branch.eq r8 false to end_then_5_22;
+    branch.eq true true to end_otherwise_5_23;
+    position end_then_5_22;
+    assert.eq 30u8 r0;
+    get m[11u8] into r9;
+    assert.eq r9 r0;
+    position end_otherwise_5_23;
+    position end_otherwise_4_21;
+    position end_otherwise_3_19;
+    branch.eq true true to end_otherwise_2_17;
+    position end_then_2_16;
+    set r0 into m[1u8];
+    set r0 into m[2u8];
+    set r0 into m[3u8];
+    set r0 into m[4u8];
+    set r0 into m[5u8];
+    set r0 into m[6u8];
+    set r0 into m[7u8];
+    set r0 into m[8u8];
+    set r0 into m[9u8];
+    set r0 into m[10u8];
+    set r0 into m[11u8];
+    is.eq r0 0u8 into r10;
+    branch.eq r10 false to end_then_3_24;
+    assert.eq r0 10u8;
+    branch.eq true true to end_otherwise_3_25;
+    position end_then_3_24;
+    is.eq r0 1u8 into r11;
+    branch.eq r11 false to end_then_4_26;
+    assert.eq r0 20u8;
+    branch.eq true true to end_otherwise_4_27;
+    position end_then_4_26;
+    is.eq r0 2u8 into r12;
+    branch.eq r12 false to end_then_5_28;
+    assert.eq r0 30u8;
+    branch.eq true true to end_otherwise_5_29;
+    position end_then_5_28;
+    assert.eq r0 r0;
+    get m[11u8] into r13;
+    assert.eq r13 r0;
+    position end_otherwise_5_29;
+    position end_otherwise_4_27;
+    position end_otherwise_3_25;
+    position end_otherwise_2_17;
+    position end_otherwise_1_9;
+    position end_otherwise_0_1;
+
+function e3:
+    input r0 as u8.private;
+    async e3 r0 into r1;
+    output r1 as smith_wr.aleo/e3.future;
+
+finalize e3:
+    input r0 as u8.public;
+    is.neq r0 0u8 into r1;
+    branch.eq r1 false to end_then_0_0;
+    div 10u8 r0 into r2;
+    gt r2 2u8 into r3;
+    branch.eq r3 false to end_then_1_2;
+    is.eq r0 0u8 into r4;
+    branch.eq r4 false to end_then_2_4;
+    assert.eq 100u8 0u8;
+    branch.eq true true to end_otherwise_2_5;
+    position end_then_2_4;
+    is.eq r0 2u8 into r5;
+    branch.eq r5 false to end_then_3_6;
+    branch.eq true true to end_otherwise_3_7;
+    position end_then_3_6;
+    is.eq r0 5u8 into r6;
+    branch.eq r6 false to end_then_4_8;
+    assert.eq 100u8 50u8;
+    branch.eq true true to end_otherwise_4_9;
+    position end_then_4_8;
+    assert.eq 100u8 r0;
+    position end_otherwise_4_9;
+    position end_otherwise_3_7;
+    position end_otherwise_2_5;
+    branch.eq true true to end_otherwise_1_3;
+    position end_then_1_2;
+    is.eq r0 5u8 into r7;
+    branch.eq r7 false to end_then_2_10;
+    is.eq r0 0u8 into r8;
+    branch.eq r8 false to end_then_3_12;
+    assert.eq 50u8 0u8;
+    branch.eq true true to end_otherwise_3_13;
+    position end_then_3_12;
+    is.eq r0 2u8 into r9;
+    branch.eq r9 false to end_then_4_14;
+    assert.eq 50u8 100u8;
+    branch.eq true true to end_otherwise_4_15;
+    position end_then_4_14;
+    branch.eq r7 false to end_then_5_16;
+    branch.eq true true to end_otherwise_5_17;
+    position end_then_5_16;
+    assert.eq 50u8 r0;
+    position end_otherwise_5_17;
+    position end_otherwise_4_15;
+    position end_otherwise_3_13;
+    branch.eq true true to end_otherwise_2_11;
+    position end_then_2_10;
+    set r0 into m[1u8];
+    is.eq r0 0u8 into r10;
+    branch.eq r10 false to end_then_3_18;
+    assert.eq r0 0u8;
+    branch.eq true true to end_otherwise_3_19;
+    position end_then_3_18;
+    is.eq r0 2u8 into r11;
+    branch.eq r11 false to end_then_4_20;
+    assert.eq r0 100u8;
+    branch.eq true true to end_otherwise_4_21;
+    position end_then_4_20;
+    is.eq r0 5u8 into r12;
+    branch.eq r12 false to end_then_5_22;
+    assert.eq r0 50u8;
+    branch.eq true true to end_otherwise_5_23;
+    position end_then_5_22;
+    assert.eq r0 r0;
+    position end_otherwise_5_23;
+    position end_otherwise_4_21;
+    position end_otherwise_3_19;
+    position end_otherwise_2_11;
+    position end_otherwise_1_3;
+    branch.eq true true to end_otherwise_0_1;
+    position end_then_0_0;
+    is.eq r0 5u8 into r13;
+    branch.eq r13 false to end_then_1_24;
+    is.eq r0 0u8 into r14;
+    branch.eq r14 false to end_then_2_26;
+    assert.eq 50u8 0u8;
+    branch.eq true true to end_otherwise_2_27;
+    position end_then_2_26;
+    is.eq r0 2u8 into r15;
+    branch.eq r15 false to end_then_3_28;
+    assert.eq 50u8 100u8;
+    branch.eq true true to end_otherwise_3_29;
+    position end_then_3_28;
+    branch.eq r13 false to end_then_4_30;
+    branch.eq true true to end_otherwise_4_31;
+    position end_then_4_30;
+    assert.eq 50u8 r0;
+    position end_otherwise_4_31;
+    position end_otherwise_3_29;
+    position end_otherwise_2_27;
+    branch.eq true true to end_otherwise_1_25;
+    position end_then_1_24;
+    set r0 into m[1u8];
+    is.eq r0 0u8 into r16;
+    branch.eq r16 false to end_then_2_32;
+    assert.eq r0 0u8;
+    branch.eq true true to end_otherwise_2_33;
+    position end_then_2_32;
+    is.eq r0 2u8 into r17;
+    branch.eq r17 false to end_then_3_34;
+    assert.eq r0 100u8;
+    branch.eq true true to end_otherwise_3_35;
+    position end_then_3_34;
+    is.eq r0 5u8 into r18;
+    branch.eq r18 false to end_then_4_36;
+    assert.eq r0 50u8;
+    branch.eq true true to end_otherwise_4_37;
+    position end_then_4_36;
+    assert.eq r0 r0;
+    position end_otherwise_4_37;
+    position end_otherwise_3_35;
+    position end_otherwise_2_33;
+    position end_otherwise_1_25;
+    position end_otherwise_0_1;
+
+constructor:
+    assert.eq edition 0u16;
+verified: true
+status: accepted
+{
+  "transitions": [
+    {
+      "id": "au1zz3ugys75mqjhn4kr4a7uzt39a68mel05jmspvymzfrt7rq9xg8qzn09gx",
+      "program": "smith_wr.aleo",
+      "function": "e0",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "6102775174198086082006862010810742876229563409662425217782576585959694688270field",
+          "value": "ciphertext1qyq2ee4ue24qzsrpf9f09yynlk55nhkrqtv858clwpms97svsghqcrccz5g3d"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "4039662224291423410562596780535827074332292085275211420011247171011622012038field",
+          "value": "{\n  program_id: smith_wr.aleo,\n  function_name: e0,\n  arguments: [\n    3u8\n  ]\n}"
+        }
+      ],
+      "tpk": "3811074406629195954216059258215016032066184686861363185500676760218779416498group",
+      "tcm": "6886197679150910388368478086181380511165935873670840113535207302699880267990field",
+      "scm": "1270158785637487336977754655249857752205648006747743252994007286010283855013field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+
+verified: true
+status: accepted
+{
+  "transitions": [
+    {
+      "id": "au1d9kuaq37hwgryw4rd2fnknw4lhgnyr9zv2vefnjhaht3awza3v8q3ayuhh",
+      "program": "smith_wr.aleo",
+      "function": "e0",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "1310005297438585387489581985856305459379429928115203787755170123082173009599field",
+          "value": "ciphertext1qyqzngwlxjyzcsdgkdawlxstkhu3jwqy9z4y7dm96g9rufcha3gszyg6yu7ww"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "4485506261636571139825733268445898723588638016348403120009857013631818041172field",
+          "value": "{\n  program_id: smith_wr.aleo,\n  function_name: e0,\n  arguments: [\n    4u8\n  ]\n}"
+        }
+      ],
+      "tpk": "7412858428720670812309086947742468733378361354929929758675884449123106410230group",
+      "tcm": "7966473338880953158837430006856268722684318215323780275649739277197963358179field",
+      "scm": "860559778704827631838728101481547531358888021275075265605539103463061868980field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+
+verified: true
+status: accepted
+{
+  "transitions": [
+    {
+      "id": "au1lrs3y7ee7qrzd5gvqkm8g0ehu8jluzdanvwsph4kksgrfnsyg59syhkzwr",
+      "program": "smith_wr.aleo",
+      "function": "e1",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "4308569999054015231136052388781350425646037614433119143640283151696975216765field",
+          "value": "ciphertext1qyqqsv9s9ppjr9y8e6agqtpc7lxa3c0xht5wkt66psf77dwht3qexzq26zhw3"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "3381725981305141848112658409327355953097474009302278052598339592945721449090field",
+          "value": "{\n  program_id: smith_wr.aleo,\n  function_name: e1,\n  arguments: [\n    0u8\n  ]\n}"
+        }
+      ],
+      "tpk": "92102781757547310329568320304536509515479625963964655936588696114517265851group",
+      "tcm": "5624434981682835110633164494687571746204337926901308822154229460756940310218field",
+      "scm": "8296259281294756150628421826746615937990422592551615020725673068435084231202field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+
+verified: true
+status: accepted
+{
+  "transitions": [
+    {
+      "id": "au1y3yshr9k6cp7u5fjkgqrmeurzf5xc7plmk5p347xnkuvd3agjqgsu7xe9s",
+      "program": "smith_wr.aleo",
+      "function": "e1",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "8319057565692449180679725228379511371229085101689859971693302434809739318238field",
+          "value": "ciphertext1qyqzg5mua4t9q2h20fqcv6hja4pw9psd65f7a58j38f78rrxucsezrs24zgzq"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "3977005841275692962189472701439330257890866359918722423646520385007816553810field",
+          "value": "{\n  program_id: smith_wr.aleo,\n  function_name: e1,\n  arguments: [\n    2u8\n  ]\n}"
+        }
+      ],
+      "tpk": "5920804150283644863896644292618510408144540399608436076506456614541154668919group",
+      "tcm": "175749779953234421618349080813459468066448418080312056067990449071026585831field",
+      "scm": "3536405494154284656140613044469390868536251425080657664918398382842185057426field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+
+verified: true
+status: accepted
+{
+  "transitions": [
+    {
+      "id": "au17kkruvt20eavpwpx7lxke5xz25svsmwkna7mmkt9aaml7whswcxqynw3yp",
+      "program": "smith_wr.aleo",
+      "function": "e1",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "3368408427449533439069731540797936054395063325447627566535138678794907855963field",
+          "value": "ciphertext1qyqgxez8xx49dsecxre97rtukmp2za8r9t5yvckcpjxpkulkx82rwpsyy75a2"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "3223495349385785090447491780210767230475681998144319636591327676714044701525field",
+          "value": "{\n  program_id: smith_wr.aleo,\n  function_name: e1,\n  arguments: [\n    9u8\n  ]\n}"
+        }
+      ],
+      "tpk": "5650976573689366507386571354347885006619185542100297706545645540069895756400group",
+      "tcm": "5261238235281829180265928716507645972410432580840943854904380578005083119074field",
+      "scm": "5631991643496577774644924036562555814702234265510364495802816358730129981945field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+
+verified: true
+status: accepted
+{
+  "transitions": [
+    {
+      "id": "au1alfkh627h6t40ajlvdrlpuu90c4rhd967zzda2z9rm58unev8szsmagk35",
+      "program": "smith_wr.aleo",
+      "function": "e2",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "722249368285296932672895318858507470994826420988086825912665481904280827170field",
+          "value": "ciphertext1qyqdx9p7vxgnszj6a2haulju9a68mp9qs5ugtlnaqtzsjvap32prvpqqnulxc"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "6276776581803447995594667935825716221925520781541608947492661340291754002712field",
+          "value": "{\n  program_id: smith_wr.aleo,\n  function_name: e2,\n  arguments: [\n    0u8\n  ]\n}"
+        }
+      ],
+      "tpk": "5011476942060428068616571160206775238216818265217031647014182113135667292065group",
+      "tcm": "6120052416054484856882141565815613788847422851968045757073872707927013472514field",
+      "scm": "3749012708369009167376635812610686227186163410124429589860846140084244282687field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+
+verified: true
+status: accepted
+{
+  "transitions": [
+    {
+      "id": "au1yz27tdl9ypea5lpnts6qu5gvns7udursc9434w3tnukmflq50g9sd7psje",
+      "program": "smith_wr.aleo",
+      "function": "e2",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "2564887864174479197686873733238229754540420067892150603321750106505196815546field",
+          "value": "ciphertext1qyqv573t8dst2x3vap5savysq863fk4tz5776w3ccv75ktgqtfcqwpq8vezw0"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "142605952368672216192044563027858628371093444836205299220962833391034204896field",
+          "value": "{\n  program_id: smith_wr.aleo,\n  function_name: e2,\n  arguments: [\n    1u8\n  ]\n}"
+        }
+      ],
+      "tpk": "2276153647276692742450964188440571595531818352116479079079055021010442341352group",
+      "tcm": "3079657307620477290050926635976669545232396485114879625230716947968739414914field",
+      "scm": "3813928233121675873635923547551891081891760960046461793746681592139757972447field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+
+verified: true
+status: accepted
+{
+  "transitions": [
+    {
+      "id": "au1t3gpjzkcw4e2yj678lk4lj5epw49m78qhnst4mx4yu9a0wmfuy9qmtc3zl",
+      "program": "smith_wr.aleo",
+      "function": "e2",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "3982523321886626512060640615861166697590619429592796151755770336780586595809field",
+          "value": "ciphertext1qyqrww0lklnu2jzv2jux5tq3hwpjvufwlrrjf84nc9vtvqk4wumgyzc5j7lup"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "7101848078000728421249460893337579467175139541179405727184011288398357641512field",
+          "value": "{\n  program_id: smith_wr.aleo,\n  function_name: e2,\n  arguments: [\n    2u8\n  ]\n}"
+        }
+      ],
+      "tpk": "1704369613254483996779735489621533418913620890359036296831776356862313511354group",
+      "tcm": "2457229351332314405689848269567758581475947735550860229497817048538407059826field",
+      "scm": "7932732171026128192456083743080618428247215095799353422528091145791524125776field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+
+verified: true
+status: accepted
+{
+  "transitions": [
+    {
+      "id": "au1asdwwh4f3wxmr0gr9wt0k0vfpxgudf4dz3czrdlf90jf23ead5rs7gm7ws",
+      "program": "smith_wr.aleo",
+      "function": "e2",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "4254181163917648114871546919074187610283311330714742064945156881445905826311field",
+          "value": "ciphertext1qyqfdgqreqxpggc8ngjp4rvpc0zwaemahdwz6uqtu3s3pdck73wfyyqwu59hk"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "8343778122505362841067525727962818656865288164559062524706803387170054488001field",
+          "value": "{\n  program_id: smith_wr.aleo,\n  function_name: e2,\n  arguments: [\n    3u8\n  ]\n}"
+        }
+      ],
+      "tpk": "5630145518478659594320078326669002957056177361481621107126160025865785183320group",
+      "tcm": "7917391428052155835506829246513209191469384619684908221875192357623767664541field",
+      "scm": "5065747149619921199042028472413302462970862241465604056459647206626762048064field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+
+verified: true
+status: accepted
+{
+  "transitions": [
+    {
+      "id": "au1kdkkqn754xwe4yh72ajfqry3ydxrsh9fd7rr27ey5zaqzavl0u9qd0kzue",
+      "program": "smith_wr.aleo",
+      "function": "e3",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "7561643000128132578858388413839305816722108571555131775414820722894775879340field",
+          "value": "ciphertext1qyqg5wcfkqm4rl2yhnjh6h9n8utrqzfzj32q4qku2up2uxz742dr5pq6d5wey"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "5659358382210570862756724597449832426292132317767494203494804227245878785718field",
+          "value": "{\n  program_id: smith_wr.aleo,\n  function_name: e3,\n  arguments: [\n    0u8\n  ]\n}"
+        }
+      ],
+      "tpk": "1056863987826307716728536377127543640620321096123981701105161131478314717280group",
+      "tcm": "3293275306800470581481382200537428049779832670314222619159965139107105141808field",
+      "scm": "6611166154558265667230768796952726615427019128743870945699338188056499444520field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+
+verified: true
+status: accepted
+{
+  "transitions": [
+    {
+      "id": "au1pvnxeh00he356et7kp3wggtqm0gncrg63maq23hwlnwqz2q6kqzq377ykf",
+      "program": "smith_wr.aleo",
+      "function": "e3",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "1818319594900461712389263466927828778491963669622827546345325687267429305827field",
+          "value": "ciphertext1qyq8u35z6n60v4xs67u2ldyzhxqpdajc5s8xvmrfv555l4lgqj2m6pg9955x2"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "6047232241597351733223710278278046521602724863120058742040479289995644203880field",
+          "value": "{\n  program_id: smith_wr.aleo,\n  function_name: e3,\n  arguments: [\n    2u8\n  ]\n}"
+        }
+      ],
+      "tpk": "8104665431790797420617097148249132111034613882099877202930468695058782576275group",
+      "tcm": "1219839461728669547501943176808581278078081153118658127439093107109135074913field",
+      "scm": "2768006530711344097362380743743550321136724807275793199588718306694933302337field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+
+verified: true
+status: accepted
+{
+  "transitions": [
+    {
+      "id": "au16kkfucmvqj3q45uvz3xmq7phzh73pg29g7e6qjfdtfj29hhgcqrqynt85m",
+      "program": "smith_wr.aleo",
+      "function": "e3",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "209360666748532249285921341964723577221090690743301004410995033850570134050field",
+          "value": "ciphertext1qyqyw7aeueru3d3mk85yyp3cpxu9ckme3ryrnnmuvd0urksfk9jg2qqs6yntp"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "6099857337917920958848239252550732317693161775146647299278432330712458900389field",
+          "value": "{\n  program_id: smith_wr.aleo,\n  function_name: e3,\n  arguments: [\n    5u8\n  ]\n}"
+        }
+      ],
+      "tpk": "1833781068248341046749111269329096009764325267035730033820255035941539538398group",
+      "tcm": "3200843457523524157500707652324717707715127866185206897985491125472797815974field",
+      "scm": "2998459537127861728969462314944135217394633808902119139940378875931238886626field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+
