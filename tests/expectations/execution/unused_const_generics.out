@@ -1,0 +1,21 @@
+program dep_base.aleo;
+
+function id:
+    input r0 as u8.private;
+    output r0 as u8.private;
+
+constructor:
+    assert.eq edition 0u16;
+// --- Next Program --- //
+import dep_base.aleo;
+program importer.aleo;
+
+function main:
+    input r0 as u8.private;
+    call dep_base.aleo/id r0 into r1;
+    output r1 as u8.private;
+
+constructor:
+    assert.eq edition 0u16;
+status: success
+output: 3u8
