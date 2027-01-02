@@ -1,0 +1,31 @@
+program test.aleo;
+
+function main:
+
+view empty_array_and:
+    input r0 as boolean.public;
+    cast r0 into r1 as boolean;
+    output r0 as boolean.public;
+    output r1 as boolean.public;
+
+view empty_array_neq:
+    input r0 as boolean.public;
+    output r0 as boolean.public;
+    output false as boolean.public;
+
+view unit_and:
+    input r0 as boolean.public;
+    cast r0 into r1 as boolean;
+    output r0 as boolean.public;
+    output r1 as boolean.public;
+
+constructor:
+    assert.eq edition 0u16;
+status: success
+output: (true, true)
+status: success
+output: (false, false)
+status: success
+output: (true, false)
+status: success
+output: (true, true)

@@ -1,0 +1,36 @@
+[WTYC0372006] Warning: comparison `==` between two operands of type `()` always evaluates to `true` at compile time
+    ╭─[ compiler-test:21:25 ]
+    │
+ 21 │         return (x, x && u == v);
+    │ 
+    │ Help: Both operands are unit values (e.g. the return of `Mapping::set` or other side-effecting calls), so the comparison has no runtime effect. If you meant to compare values, change the operands to expressions that produce non-unit values.
+────╯
+program test.aleo;
+
+function main:
+
+view empty_array_and:
+    input r0 as boolean.public;
+    cast r0 into r1 as boolean;
+    output r0 as boolean.public;
+    output r1 as boolean.public;
+
+view empty_array_neq:
+    input r0 as boolean.public;
+    output r0 as boolean.public;
+    output false as boolean.public;
+
+view unit_and:
+    input r0 as boolean.public;
+    cast r0 into r1 as boolean;
+    output r0 as boolean.public;
+    output r1 as boolean.public;
+
+view empty_array_negated_and:
+    input r0 as boolean.public;
+    not r0 into r1;
+    output r0 as boolean.public;
+    output r1 as boolean.public;
+
+constructor:
+    assert.eq edition 0u16;
