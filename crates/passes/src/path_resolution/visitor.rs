@@ -15,7 +15,8 @@
 // along with the Leo library. If not, see <https://www.gnu.org/licenses/>.
 
 use crate::CompilerState;
-use leo_ast::NodeID;
+use indexmap::IndexMap;
+use leo_ast::{Location, NodeID, const_eval::Value};
 
 use leo_span::Symbol;
 
@@ -25,6 +26,12 @@ pub struct PathResolutionVisitor<'a> {
     pub program: Symbol,
     /// The current module.
     pub module: Vec<Symbol>,
+    /// Evaluated values of global `const` declarations across the compilation unit and stubs,
+    /// used when rewriting array lengths inside lifted external `Future` types so importers do
+    /// not fail visibility checks on a dependency's private constants.
+    pub global_consts: IndexMap<Location, Value>,
+    /// When inside an explicit external `FutureType`, tracks the defining program of that future.
+    pub external_future_program: Option<Symbol>,
 }
 
 impl PathResolutionVisitor<'_> {

@@ -14,9 +14,10 @@
 // You should have received a copy of the GNU General Public License
 // along with the Leo library. If not, see <https://www.gnu.org/licenses/>.
 
-use super::PathResolutionVisitor;
+use super::{PathResolutionVisitor, eval_const_expr};
 use crate::{VariableSymbol, VariableType};
 use leo_ast::{
+    ArrayType,
     AstReconstructor,
     Block,
     CallExpression,
@@ -28,7 +29,11 @@ use leo_ast::{
     DefinitionStatement,
     ErrExpression,
     Expression,
+    FutureType,
+    IntegerType,
     IterationStatement,
+    Literal,
+    Node as _,
     Path,
     Statement,
     TypeInterner,
@@ -41,6 +46,45 @@ impl AstReconstructor for PathResolutionVisitor<'_> {
 
     fn interner(&self) -> &TypeInterner {
         &self.state.types
+    }
+
+    fn reconstruct_future_type(&mut self, input: FutureType) -> (TypeKind, Self::AdditionalOutput) {
+        let prev_external = self.external_future_program;
+        if let Some(location) = &input.location
+            && location.program != self.program
+        {
+            self.external_future_program = Some(location.program);
+        }
+        let inputs = input.inputs.into_iter().map(|input| self.reconstruct_type(input).0).collect();
+        self.external_future_program = prev_external;
+        (TypeKind::Future(FutureType { inputs, ..input }), Default::default())
+    }
+
+    fn reconstruct_array_type(&mut self, input: ArrayType) -> (TypeKind, Self::AdditionalOutput) {
+        let element_type = Box::new(self.reconstruct_type(*input.element_type).0);
+        // An explicit external `Future` embedded in a lifted finalize signature can carry an
+        // array length referencing a private `const` from its defining program (e.g. `[u8; N]`).
+        // Resolve such constant lengths to concrete `u32` literals before path resolution runs
+        // on the length expression so the importer does not report an unknown or inaccessible
+        // variable.
+        let length = if self.external_future_program.is_some()
+            && !matches!(*input.length, Expression::Literal(_))
+            && let Some(value) = eval_const_expr(
+                &input.length,
+                self.program,
+                &self.module,
+                &self.state.symbol_table.get_imports(&self.program),
+                &Some(TypeKind::Integer(IntegerType::U32)),
+                &self.global_consts,
+            )
+            && let Some(len) = value.as_u32()
+        {
+            Literal::integer(IntegerType::U32, len.to_string(), input.length.span(), self.state.node_builder.next_id())
+                .into()
+        } else {
+            self.reconstruct_expression(*input.length, &()).0
+        };
+        (TypeKind::Array(ArrayType { element_type, length: Box::new(length) }), Default::default())
     }
 
     fn reconstruct_composite_type(&mut self, mut input: CompositeType) -> (TypeKind, Self::AdditionalOutput) {

@@ -1,0 +1,239 @@
+program cal_dep.aleo;
+
+mapping out:
+    key as u8.public;
+    value as u8.public;
+
+function store_local:
+    input r0 as u8.private;
+    add r0 1u8 into r1;
+    cast r0 r1 into r2 as [u8; 2u32];
+    async store_local r2 into r3;
+    output r3 as cal_dep.aleo/store_local.future;
+
+finalize store_local:
+    input r0 as [u8; 2u32].public;
+    add r0[0u32] r0[1u32] into r1;
+    set r1 into out[0u8];
+
+function store_param:
+    input r0 as [u8; 2u32].private;
+    async store_param r0 into r1;
+    output r1 as cal_dep.aleo/store_param.future;
+
+finalize store_param:
+    input r0 as [u8; 2u32].public;
+    add r0[0u32] r0[1u32] into r1;
+    set r1 into out[1u8];
+
+function store_nested:
+    input r0 as u8.private;
+    add r0 3u8 into r1;
+    cast r0 into r2 as [u8; 1u32];
+    cast r1 into r3 as [u8; 1u32];
+    cast r2 r3 into r4 as [[u8; 1u32]; 2u32];
+    async store_nested r4 into r5;
+    output r5 as cal_dep.aleo/store_nested.future;
+
+finalize store_nested:
+    input r0 as [[u8; 1u32]; 2u32].public;
+    add r0[0u32][0u32] r0[1u32][0u32] into r1;
+    set r1 into out[2u8];
+
+constructor:
+    assert.eq edition 0u16;
+// --- Next Program --- //
+import cal_dep.aleo;
+program cal_mid.aleo;
+
+function relay_local:
+    input r0 as u8.private;
+    call cal_dep.aleo/store_local r0 into r1;
+    async relay_local r1 into r2;
+    output r2 as cal_mid.aleo/relay_local.future;
+
+finalize relay_local:
+    input r0 as cal_dep.aleo/store_local.future;
+    await r0;
+
+constructor:
+    assert.eq edition 0u16;
+// --- Next Program --- //
+import cal_dep.aleo;
+import cal_mid.aleo;
+program test_cal_main.aleo;
+
+function main:
+    input r0 as u8.private;
+    call cal_dep.aleo/store_local r0 into r1;
+    add r0 2u8 into r2;
+    cast r0 r2 into r3 as [u8; 2u32];
+    call cal_dep.aleo/store_param r3 into r4;
+    call cal_dep.aleo/store_nested r0 into r5;
+    call cal_mid.aleo/relay_local r0 into r6;
+    async main r1 r4 r5 r6 r0 into r7;
+    output r7 as test_cal_main.aleo/main.future;
+
+finalize main:
+    input r0 as cal_dep.aleo/store_local.future;
+    input r1 as cal_dep.aleo/store_param.future;
+    input r2 as cal_dep.aleo/store_nested.future;
+    input r3 as cal_mid.aleo/relay_local.future;
+    input r4 as u8.public;
+    await r0;
+    await r1;
+    await r2;
+    await r3;
+    get cal_dep.aleo/out[0u8] into r5;
+    mul 2u8 r4 into r6;
+    add r6 1u8 into r7;
+    assert.eq r5 r7;
+    get cal_dep.aleo/out[1u8] into r8;
+    add r6 2u8 into r9;
+    assert.eq r8 r9;
+    get cal_dep.aleo/out[2u8] into r10;
+    add r6 3u8 into r11;
+    assert.eq r10 r11;
+
+constructor:
+    assert.eq edition 0u16;
+verified: true
+status: accepted
+{
+  "transitions": [
+    {
+      "id": "au1p7na9g8qxm5ky9ghdugtftz5d36ksmq3zja6jlyra29k03ydkuzqgpdh4s",
+      "program": "cal_dep.aleo",
+      "function": "store_local",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "490440318623316543892884732192330118275355838330214229062048028749439508519field",
+          "value": "ciphertext1qyqqjhhs849rjavwuds9s2vcmz8n24g5x4xjv3ejxfhxk8vglcpp6ysat5wy0"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "2166951849568232561012341833986753350008221899813794112814149723480831241297field",
+          "value": "{\n  program_id: cal_dep.aleo,\n  function_name: store_local,\n  arguments: [\n    [\n  5u8,\n  6u8\n]\n  ]\n}"
+        }
+      ],
+      "tpk": "6891467325537215812360639948150617521840689103231925051772837217366108066519group",
+      "tcm": "1931354810266438248192802234453518031282777764845323155149688124937046055472field",
+      "scm": "6960131082435473315667311147438802239167605383293543389300469362318064165550field"
+    },
+    {
+      "id": "au19v6anhjg2mhr78z49ds57x6nsdsvw2rfh8xkavkpxwkswwxj7sysavjlue",
+      "program": "cal_dep.aleo",
+      "function": "store_param",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "2540748198782781530042586364250450366932722460823751959056303419920763381149field",
+          "value": "ciphertext1qyqqzvjvqw9kt54rhsaephnt5kawv28lxqn3h008r2wf9du27qlexpgxdz2p5"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "7879944502512507013739048763961235692096320023928637020520510804439519882512field",
+          "value": "{\n  program_id: cal_dep.aleo,\n  function_name: store_param,\n  arguments: [\n    [\n  5u8,\n  7u8\n]\n  ]\n}"
+        }
+      ],
+      "tpk": "92102781757547310329568320304536509515479625963964655936588696114517265851group",
+      "tcm": "5624434981682835110633164494687571746204337926901308822154229460756940310218field",
+      "scm": "6960131082435473315667311147438802239167605383293543389300469362318064165550field"
+    },
+    {
+      "id": "au1tq67erw45e9t7tu67eqlfr7dwgg0ytrtc229sx6c5r8yuh748gqsahqh5m",
+      "program": "cal_dep.aleo",
+      "function": "store_nested",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "2227595362568857316242577257205517384659436044392669017864844384998727833122field",
+          "value": "ciphertext1qyq0gwqy65frnnk2mvssqqwlxjpyy73fkkspgjdafkfqextty24ccqqypmuc2"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "2000984668237030225262522471817219332368513387335679620544393910361509488402field",
+          "value": "{\n  program_id: cal_dep.aleo,\n  function_name: store_nested,\n  arguments: [\n    [\n  [\n    5u8\n  ],\n  [\n    8u8\n  ]\n]\n  ]\n}"
+        }
+      ],
+      "tpk": "3454366114814413663219930313210244379582826866660681063279563908035776352250group",
+      "tcm": "7877050879226153613423510537697376024301672966594346594805447542366032844138field",
+      "scm": "6960131082435473315667311147438802239167605383293543389300469362318064165550field"
+    },
+    {
+      "id": "au1qenk6ctadfc2m6qu25ur6l5nhr7xntzma7g56xz6s0sfma6gpurq4aewtq",
+      "program": "cal_dep.aleo",
+      "function": "store_local",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "4650436280228691152520643481145776500468829033607231849022536025012838900365field",
+          "value": "ciphertext1qyq0leueye8x3hr03xg8pftvgtu6uuh40z0u68q9gy85henfase8jys24e0dl"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "3824822622146540999709015121372737586746439892131709516704863876682073373077field",
+          "value": "{\n  program_id: cal_dep.aleo,\n  function_name: store_local,\n  arguments: [\n    [\n  5u8,\n  6u8\n]\n  ]\n}"
+        }
+      ],
+      "tpk": "2262587249701071523770571543319943478208049564855006360323590653872119390699group",
+      "tcm": "74292320691653597925098032310311043040005123941599743822578152451940773536field",
+      "scm": "6960131082435473315667311147438802239167605383293543389300469362318064165550field"
+    },
+    {
+      "id": "au17fvgur9f6pmxqve4ftgv3erexqwjetj3h690egg9tpr3lqj7pcqs8n9e7e",
+      "program": "cal_mid.aleo",
+      "function": "relay_local",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "3959458031562875247481963276891389264674414737819869277768071697243315788455field",
+          "value": "ciphertext1qyqv32jl5s7pmv3emakev0vts8864xyax80q4zhkat5p0nt3cjrjzyq0a6j34"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "7221994613181691458070997958997065252329582840676567347183819904841993369976field",
+          "value": "{\n  program_id: cal_mid.aleo,\n  function_name: relay_local,\n  arguments: [\n    {\n      program_id: cal_dep.aleo,\n      function_name: store_local,\n      arguments: [\n        [\n  5u8,\n  6u8\n]\n      ]\n    }\n  \n  ]\n}"
+        }
+      ],
+      "tpk": "7937730622506904489065588847507036325311908784373733455830434725586466057017group",
+      "tcm": "537958799805399059452760364974106597127214399293438406109949227028582216509field",
+      "scm": "6960131082435473315667311147438802239167605383293543389300469362318064165550field"
+    },
+    {
+      "id": "au1y0y98a3vrfa2he4ctftklqv447dawdur90ddm2svg4y76wu8cs9qs2h44s",
+      "program": "test_cal_main.aleo",
+      "function": "main",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "7769670601307911916772664748846303877183460759797693409069576234961389402983field",
+          "value": "ciphertext1qyqte3jmmmrej90u9r6mvzwlmqalqnqt6cltgce0ld97pzfjkw3jgzqxcxnxa"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "8219270652088031886587193478535754615741137677773671563196735471416454299112field",
+          "value": "{\n  program_id: test_cal_main.aleo,\n  function_name: main,\n  arguments: [\n    {\n      program_id: cal_dep.aleo,\n      function_name: store_local,\n      arguments: [\n        [\n  5u8,\n  6u8\n]\n      ]\n    },\n    {\n      program_id: cal_dep.aleo,\n      function_name: store_param,\n      arguments: [\n        [\n  5u8,\n  7u8\n]\n      ]\n    },\n    {\n      program_id: cal_dep.aleo,\n      function_name: store_nested,\n      arguments: [\n        [\n  [\n    5u8\n  ],\n  [\n    8u8\n  ]\n]\n      ]\n    },\n    {\n      program_id: cal_mid.aleo,\n      function_name: relay_local,\n      arguments: [\n        {\n          program_id: cal_dep.aleo,\n          function_name: store_local,\n          arguments: [\n            [\n  5u8,\n  6u8\n]\n          ]\n        }\n      \n      ]\n    },\n    5u8\n  ]\n}"
+        }
+      ],
+      "tpk": "4751639948312134387774597198520194004767062636187200939762157396756233154940group",
+      "tcm": "6112846535780510602914001042247823764520003499564112724179336621407162133395field",
+      "scm": "6960131082435473315667311147438802239167605383293543389300469362318064165550field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+
