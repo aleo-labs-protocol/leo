@@ -142,6 +142,7 @@ impl Pass for StorageLowering {
                 new_mappings: IndexMap::new(),
                 source_discardability: IndexMap::new(),
                 lowered_discardability: IndexMap::new(),
+                ternary_guard: None,
             };
 
             ast.map(

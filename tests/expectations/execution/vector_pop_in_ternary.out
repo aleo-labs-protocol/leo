@@ -1,0 +1,605 @@
+program st_pop.aleo;
+
+struct Optional__JzunLORyB8U:
+    is_some as boolean;
+    val as u32;
+
+mapping vec__:
+    key as u32.public;
+    value as u32.public;
+
+mapping vec__len__:
+    key as boolean.public;
+    value as u32.public;
+
+mapping vec1__:
+    key as u32.public;
+    value as u32.public;
+
+mapping vec1__len__:
+    key as boolean.public;
+    value as u32.public;
+
+mapping vec2__:
+    key as u32.public;
+    value as u32.public;
+
+mapping vec2__len__:
+    key as boolean.public;
+    value as u32.public;
+
+mapping same__:
+    key as u32.public;
+    value as u32.public;
+
+mapping same__len__:
+    key as boolean.public;
+    value as u32.public;
+
+mapping empty_vec__:
+    key as u32.public;
+    value as u32.public;
+
+mapping empty_vec__len__:
+    key as boolean.public;
+    value as u32.public;
+
+function main:
+    input r0 as boolean.private;
+    async main r0 into r1;
+    output r1 as st_pop.aleo/main.future;
+
+finalize main:
+    input r0 as boolean.public;
+    get.or_use vec__len__[false] 0u32 into r1;
+    get.or_use vec__len__[false] 0u32 into r2;
+    add r2 1u32 into r3;
+    set r3 into vec__len__[false];
+    set 99u32 into vec__[r2];
+    get.or_use vec__len__[false] 0u32 into r4;
+    gt r4 0u32 into r5;
+    and r0 r5 into r6;
+    sub.w r4 1u32 into r7;
+    ternary r6 r7 r4 into r8;
+    set r8 into vec__len__[false];
+    get.or_use vec__[r7] 0u32 into r9;
+    ternary r6 r9 0u32 into r10;
+    cast r6 r10 into r11 as Optional__JzunLORyB8U;
+    ternary r0 r11.is_some false into r12;
+    ternary r0 r11.val 0u32 into r13;
+    cast r12 r13 into r14 as Optional__JzunLORyB8U;
+    ternary r0 99u32 0u32 into r15;
+    cast r0 r15 into r16 as Optional__JzunLORyB8U;
+    is.eq r14 r16 into r17;
+    assert.eq r17 true;
+    get.or_use vec__len__[false] 0u32 into r18;
+    ternary r0 0u32 1u32 into r19;
+    add r1 r19 into r20;
+    is.eq r18 r20 into r21;
+    assert.eq r21 true;
+
+function two_vecs:
+    input r0 as boolean.private;
+    async two_vecs r0 into r1;
+    output r1 as st_pop.aleo/two_vecs.future;
+
+finalize two_vecs:
+    input r0 as boolean.public;
+    get.or_use vec1__len__[false] 0u32 into r1;
+    get.or_use vec2__len__[false] 0u32 into r2;
+    get.or_use vec1__len__[false] 0u32 into r3;
+    add r3 1u32 into r4;
+    set r4 into vec1__len__[false];
+    set 10u32 into vec1__[r3];
+    get.or_use vec2__len__[false] 0u32 into r5;
+    add r5 1u32 into r6;
+    set r6 into vec2__len__[false];
+    set 20u32 into vec2__[r5];
+    get.or_use vec1__len__[false] 0u32 into r7;
+    gt r7 0u32 into r8;
+    and r0 r8 into r9;
+    sub.w r7 1u32 into r10;
+    ternary r9 r10 r7 into r11;
+    set r11 into vec1__len__[false];
+    get.or_use vec1__[r10] 0u32 into r12;
+    ternary r9 r12 0u32 into r13;
+    cast r9 r13 into r14 as Optional__JzunLORyB8U;
+    get.or_use vec2__len__[false] 0u32 into r15;
+    not r0 into r16;
+    gt r15 0u32 into r17;
+    and r16 r17 into r18;
+    sub.w r15 1u32 into r19;
+    ternary r18 r19 r15 into r20;
+    set r20 into vec2__len__[false];
+    get.or_use vec2__[r19] 0u32 into r21;
+    ternary r18 r21 0u32 into r22;
+    cast r18 r22 into r23 as Optional__JzunLORyB8U;
+    ternary r0 r14.is_some r23.is_some into r24;
+    ternary r0 r14.val r23.val into r25;
+    cast r24 r25 into r26 as Optional__JzunLORyB8U;
+    ternary r26.is_some r26.val 0u32 into r27;
+    ternary r0 10u32 20u32 into r28;
+    is.eq r27 r28 into r29;
+    assert.eq r29 true;
+    get.or_use vec1__len__[false] 0u32 into r30;
+    ternary r0 0u32 1u32 into r31;
+    add r1 r31 into r32;
+    is.eq r30 r32 into r33;
+    assert.eq r33 true;
+    get.or_use vec2__len__[false] 0u32 into r34;
+    ternary r0 1u32 0u32 into r35;
+    add r2 r35 into r36;
+    is.eq r34 r36 into r37;
+    assert.eq r37 true;
+
+function nested_ternary:
+    input r0 as boolean.private;
+    input r1 as boolean.private;
+    async nested_ternary r0 r1 into r2;
+    output r2 as st_pop.aleo/nested_ternary.future;
+
+finalize nested_ternary:
+    input r0 as boolean.public;
+    input r1 as boolean.public;
+    get.or_use vec__len__[false] 0u32 into r2;
+    get.or_use vec__len__[false] 0u32 into r3;
+    add r3 1u32 into r4;
+    set r4 into vec__len__[false];
+    set 55u32 into vec__[r3];
+    get.or_use vec__len__[false] 0u32 into r5;
+    and r0 r1 into r6;
+    gt r5 0u32 into r7;
+    and r6 r7 into r8;
+    sub.w r5 1u32 into r9;
+    ternary r8 r9 r5 into r10;
+    set r10 into vec__len__[false];
+    get.or_use vec__[r9] 0u32 into r11;
+    ternary r8 r11 0u32 into r12;
+    cast r8 r12 into r13 as Optional__JzunLORyB8U;
+    ternary r1 r13.is_some false into r14;
+    ternary r1 r13.val 0u32 into r15;
+    cast r14 r15 into r16 as Optional__JzunLORyB8U;
+    ternary r0 r16.is_some false into r17;
+    ternary r0 r16.val 0u32 into r18;
+    cast r17 r18 into r19 as Optional__JzunLORyB8U;
+    ternary r6 55u32 0u32 into r20;
+    cast r6 r20 into r21 as Optional__JzunLORyB8U;
+    is.eq r19 r21 into r22;
+    assert.eq r22 true;
+    get.or_use vec__len__[false] 0u32 into r23;
+    ternary r6 0u32 1u32 into r24;
+    add r2 r24 into r25;
+    is.eq r23 r25 into r26;
+    assert.eq r26 true;
+
+function same_vec:
+    input r0 as boolean.private;
+    async same_vec r0 into r1;
+    output r1 as st_pop.aleo/same_vec.future;
+
+finalize same_vec:
+    input r0 as boolean.public;
+    get.or_use same__len__[false] 0u32 into r1;
+    add r1 1u32 into r2;
+    set r2 into same__len__[false];
+    set 30u32 into same__[r1];
+    get.or_use same__len__[false] 0u32 into r3;
+    add r3 1u32 into r4;
+    set r4 into same__len__[false];
+    set 31u32 into same__[r3];
+    get.or_use same__len__[false] 0u32 into r5;
+    gt r5 0u32 into r6;
+    and r0 r6 into r7;
+    sub.w r5 1u32 into r8;
+    ternary r7 r8 r5 into r9;
+    set r9 into same__len__[false];
+    get.or_use same__[r8] 0u32 into r10;
+    ternary r7 r10 0u32 into r11;
+    cast r7 r11 into r12 as Optional__JzunLORyB8U;
+    get.or_use same__len__[false] 0u32 into r13;
+    not r0 into r14;
+    gt r13 0u32 into r15;
+    and r14 r15 into r16;
+    sub.w r13 1u32 into r17;
+    ternary r16 r17 r13 into r18;
+    set r18 into same__len__[false];
+    get.or_use same__[r17] 0u32 into r19;
+    ternary r16 r19 0u32 into r20;
+    cast r16 r20 into r21 as Optional__JzunLORyB8U;
+    ternary r0 r12.is_some r21.is_some into r22;
+    ternary r0 r12.val r21.val into r23;
+    cast r22 r23 into r24 as Optional__JzunLORyB8U;
+    ternary r24.is_some r24.val 0u32 into r25;
+    is.eq r25 31u32 into r26;
+    assert.eq r26 true;
+    get.or_use same__len__[false] 0u32 into r27;
+    is.eq r27 1u32 into r28;
+    assert.eq r28 true;
+    get.or_use same__len__[false] 0u32 into r29;
+    gt r29 0u32 into r30;
+    sub.w r29 1u32 into r31;
+    ternary r30 r31 r29 into r32;
+    set r32 into same__len__[false];
+    get.or_use same__[r31] 0u32 into r33;
+    ternary r30 r33 0u32 into r34;
+    cast r30 r34 into r35 as Optional__JzunLORyB8U;
+    ternary r35.is_some r35.val 0u32 into r36;
+    is.eq r36 30u32 into r37;
+    assert.eq r37 true;
+    get.or_use same__len__[false] 0u32 into r38;
+    is.eq r38 0u32 into r39;
+    assert.eq r39 true;
+
+function pop_empty:
+    input r0 as boolean.private;
+    async pop_empty r0 into r1;
+    output r1 as st_pop.aleo/pop_empty.future;
+
+finalize pop_empty:
+    input r0 as boolean.public;
+    get.or_use empty_vec__len__[false] 0u32 into r1;
+    gt r1 0u32 into r2;
+    and r0 r2 into r3;
+    sub.w r1 1u32 into r4;
+    ternary r3 r4 r1 into r5;
+    set r5 into empty_vec__len__[false];
+    get.or_use empty_vec__[r4] 0u32 into r6;
+    ternary r3 r6 0u32 into r7;
+    cast r3 r7 into r8 as Optional__JzunLORyB8U;
+    ternary r0 r8.is_some false into r9;
+    ternary r0 r8.val 0u32 into r10;
+    cast r9 r10 into r11 as Optional__JzunLORyB8U;
+    cast false 0u32 into r12 as Optional__JzunLORyB8U;
+    is.eq r11 r12 into r13;
+    assert.eq r13 true;
+    get.or_use empty_vec__len__[false] 0u32 into r14;
+    is.eq r14 0u32 into r15;
+    assert.eq r15 true;
+
+constructor:
+    assert.eq edition 0u16;
+verified: true
+status: accepted
+{
+  "transitions": [
+    {
+      "id": "au1mdr0smejnqf5kgzqd053z070tmwu28xh34e6ddq4f7yr2nn5yvxs2mk5g2",
+      "program": "st_pop.aleo",
+      "function": "main",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "7076404913259098079282121221915441791961037094628885521007794399375178096996field",
+          "value": "ciphertext1qyqz7xz52xnyqjzp8t59sfn5688ug850m5v7f8287uzw0ug8augaxzqp8kksg"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "1591172410850991318334087442321687504874825087757604747376164126524731380856field",
+          "value": "{\n  program_id: st_pop.aleo,\n  function_name: main,\n  arguments: [\n    false\n  ]\n}"
+        }
+      ],
+      "tpk": "59517101639069244690218806718172759817774084448733030979634609300207556343group",
+      "tcm": "3439287105411081472002244584104526469221102650797619533190690523741340896533field",
+      "scm": "1816974850713937437026517823493448391070390307098007095178907976258948759676field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+
+verified: true
+status: accepted
+{
+  "transitions": [
+    {
+      "id": "au1mf9awuw208xxgq2a7vdp3a7mmegg5g3z8tk905uxy5f5p7xw2sqstx5p82",
+      "program": "st_pop.aleo",
+      "function": "main",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "5880766504600850840390536730935518097290227344844613286516998843524995632105field",
+          "value": "ciphertext1qyqfz5e4p5pjddvtxamf722hh7n4c6vjk57sj9q5eyah70vwkf5rjps5052dj"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "5411421176900178900662001801484625467941897957631409856652992633591831169271field",
+          "value": "{\n  program_id: st_pop.aleo,\n  function_name: main,\n  arguments: [\n    true\n  ]\n}"
+        }
+      ],
+      "tpk": "2753374030312161871450361392031928722826287503339781494984117079966387459367group",
+      "tcm": "6809153655920260121602585521825097414660559397692049432875352307494719388413field",
+      "scm": "7473951525490561254990631822515526281415762788185587230110351869701223720015field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+
+verified: true
+status: accepted
+{
+  "transitions": [
+    {
+      "id": "au1cnyp74z76f6sdlzvglqvl6clsq5wsuslfky994u3cpz6zydpgvxq5pctnc",
+      "program": "st_pop.aleo",
+      "function": "two_vecs",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "7579830252715174631812678264710326889429590346325580075175969641438155189307field",
+          "value": "ciphertext1qyqxycthffeywu205aluc4w0v266nsayjhh6kg7f9qm58elwau86urqsk3049"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "2344303918127403895788942037078014926262055060948118489009238243738011292032field",
+          "value": "{\n  program_id: st_pop.aleo,\n  function_name: two_vecs,\n  arguments: [\n    true\n  ]\n}"
+        }
+      ],
+      "tpk": "789770717831599564714991648052354773986823660818291815634627404001583047552group",
+      "tcm": "3538186387192713931437096468271593375872372449929395252153783611737422176848field",
+      "scm": "5370469273829144508805751149315482906871503310645405798391545449408782233446field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+
+verified: true
+status: accepted
+{
+  "transitions": [
+    {
+      "id": "au1pmj4m3mwykz35s9xguxt9kzn6xx52eg3cycj8szwyqtcahkj45gsaqlk6a",
+      "program": "st_pop.aleo",
+      "function": "two_vecs",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "7598228368664961662991201717498306233685598209033375964620716265340651029778field",
+          "value": "ciphertext1qyqtxzt8jlk8r43hjxu6dscca3wmn4jw7h3rvgxuscp57dqr0fx35zcc69dms"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "2032198456918093989845980742826457749742938677039319394876247891767921326482field",
+          "value": "{\n  program_id: st_pop.aleo,\n  function_name: two_vecs,\n  arguments: [\n    false\n  ]\n}"
+        }
+      ],
+      "tpk": "5952795787764365175631435069357791302207629273539828280345443715753054971477group",
+      "tcm": "7947766659612909099428440412871153087460691790132971187418681901962586218076field",
+      "scm": "8402791789650230243439273125135948166805419080767512282002011924421589369294field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+
+verified: true
+status: accepted
+{
+  "transitions": [
+    {
+      "id": "au1e0ecjh0pkp5l83anvzg6jqjypudp0yph78d70k7su5dkqwcragpqz90klk",
+      "program": "st_pop.aleo",
+      "function": "nested_ternary",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "3659133835621778695426358208560392998934044716782150064311052938334558806091field",
+          "value": "ciphertext1qyqgsxv7x6rd88zgl32jvqkhfafgpp0np5fanc77n4kq56s8py3cwrcsd3ryq"
+        },
+        {
+          "type": "private",
+          "id": "6935994637845433562576084220822421531317630637821951796748586693379547517148field",
+          "value": "ciphertext1qyqt3t9p74dtcq69nn5fun2wrls2w3wn2guat6ff2fhqfcza2nlagpcehmuxv"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "5433689724857189264920246776490052794922577035424497889101421042800893645142field",
+          "value": "{\n  program_id: st_pop.aleo,\n  function_name: nested_ternary,\n  arguments: [\n    true,\n    false\n  ]\n}"
+        }
+      ],
+      "tpk": "6527257167077508422769309985710523910551131679836441819273716201245319891576group",
+      "tcm": "2072380093746050452738981941945240189374772087353102944113142543696873837631field",
+      "scm": "5191519089734994901353087432730123346109361254981295911320042636660264707102field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+
+verified: true
+status: accepted
+{
+  "transitions": [
+    {
+      "id": "au1tyqhaq5yg0pq7k07p47q3cxgwxzkgg0qlwnsysdw67p48tqa6cgsjymmm8",
+      "program": "st_pop.aleo",
+      "function": "nested_ternary",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "3598263740971323287190265355086458665795919871027954517527597079823872963619field",
+          "value": "ciphertext1qyqrw5vvh9yp4pc9x3dyzs55u7t6v7mn0hyy70jpjudka6s6dxp06zqg2h44q"
+        },
+        {
+          "type": "private",
+          "id": "603843684913877214587927092878594008233740882397268397369798456864719261441field",
+          "value": "ciphertext1qyqwd9hgqaew4z9yj49799nav5pv8pvj7ntnjagr4zccnyvlhgv92qszx68cz"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "1627410617430344357995998469401024086453035287051564784249718514920186594036field",
+          "value": "{\n  program_id: st_pop.aleo,\n  function_name: nested_ternary,\n  arguments: [\n    false,\n    true\n  ]\n}"
+        }
+      ],
+      "tpk": "4289346270967957876281480853478077718280529551752827257630383258687010463group",
+      "tcm": "3714787030317840276849913338106159623654757227355725127024586768595404773010field",
+      "scm": "1561563763585953239576021312283211815240981080446446099202389034080104541150field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+
+verified: true
+status: accepted
+{
+  "transitions": [
+    {
+      "id": "au1fjk8z2f08g85an333qu82a8aen879dqykd9kk70wz4nwqde9lupsh6tsje",
+      "program": "st_pop.aleo",
+      "function": "nested_ternary",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "7864679284314035813780298996371534942713273790359532466043987891522608046813field",
+          "value": "ciphertext1qyq0vffvllgn7u532xntwqzxf7mh35809qflhc3j642n4ekhtvf47pcxp0427"
+        },
+        {
+          "type": "private",
+          "id": "57387120331394535648275400885235444950709510238767467309967631993406582684field",
+          "value": "ciphertext1qyqvmc0a9etct8ksd3n27a097g6agw3wv0g7uyrl8mnthpmedpfv7ps9xmvhn"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "3336925711931846040310630737122462939859788492524966237471738865628156345385field",
+          "value": "{\n  program_id: st_pop.aleo,\n  function_name: nested_ternary,\n  arguments: [\n    true,\n    true\n  ]\n}"
+        }
+      ],
+      "tpk": "184881793552628392975995325172222722103093149826072120475155761432017070320group",
+      "tcm": "2139527024574643607219656465420288789975831816162150276206038230484854939039field",
+      "scm": "6898368353326578335583884252837693046019119135207980154769252703098433667536field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+
+verified: true
+status: accepted
+{
+  "transitions": [
+    {
+      "id": "au1r5mxcmvwx2qhcd2sh7gpm4nd9atpepxtyh5nv9v7tfrmqydlrgxqpfdj9p",
+      "program": "st_pop.aleo",
+      "function": "same_vec",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "7162462203755179037886936913451657724122829313540733954851689084735045582440field",
+          "value": "ciphertext1qyqxne5k6x6v0fy6ng22dynpy0we297w4qyuvj5m4yegr2738qpqxqs7kdmch"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "76503185856073838619119440651513273567417047208265349270872100827813009140field",
+          "value": "{\n  program_id: st_pop.aleo,\n  function_name: same_vec,\n  arguments: [\n    true\n  ]\n}"
+        }
+      ],
+      "tpk": "7102364356253854175702845261316021589595526515884517375432953478340481083544group",
+      "tcm": "5645036805562519774385908070023481739753894793297132379456324223060472973770field",
+      "scm": "1528447040142563265073218770541901891134461045491646012109391425550832042921field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+
+verified: true
+status: accepted
+{
+  "transitions": [
+    {
+      "id": "au1k5kltkv4qpu3upy4hj6ecdw99mppm3q7yf4rtzmf6hlew7z26vxq5nalzz",
+      "program": "st_pop.aleo",
+      "function": "same_vec",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "3570521877141543736447672489043597637967232935205785140187319772419545526105field",
+          "value": "ciphertext1qyqvkuljkm6jd2cmwhahhg0ytep6ekraatz8jhz9axfjs90z0k05yrgw5q66f"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "1616610156814608184613950314721763451456718180176622674450339174312301308709field",
+          "value": "{\n  program_id: st_pop.aleo,\n  function_name: same_vec,\n  arguments: [\n    false\n  ]\n}"
+        }
+      ],
+      "tpk": "3349993987221025363679014788240788960097446811819877235109668524502670342469group",
+      "tcm": "2857694682595771751923707874691101231254867927135894786602474748984015028183field",
+      "scm": "7636131036724206814323986436995069261444608939557724956581116179601770378424field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+
+verified: true
+status: accepted
+{
+  "transitions": [
+    {
+      "id": "au1wk5v7tv5ulnwc66n3sksy48phcp6v8jte7sk3uhzaaqf8q74uygskqafq8",
+      "program": "st_pop.aleo",
+      "function": "pop_empty",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "1230252331907988745295728800085392582450620478163660857988030175076769476812field",
+          "value": "ciphertext1qyq9g77c39gz04q338zjh5kmu286r3suldgct0r3ywfrrdqsz85e2rq9kz5lg"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "264695457889689770292255641977066850281162549652168495733739376096090260962field",
+          "value": "{\n  program_id: st_pop.aleo,\n  function_name: pop_empty,\n  arguments: [\n    true\n  ]\n}"
+        }
+      ],
+      "tpk": "2740135834647337660578641548159334398667907137147631847703137455376023817935group",
+      "tcm": "3318020905473070805488070982945523450263428964518892965946643465564088077698field",
+      "scm": "5950021591914004652627713454469044406075213857445276861633174624555308308606field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+
+verified: true
+status: accepted
+{
+  "transitions": [
+    {
+      "id": "au1aee2d2nvnp434kha5e33t52meu0uclgdrr78ynw36qj7ru4t2ugs5lmrk5",
+      "program": "st_pop.aleo",
+      "function": "pop_empty",
+      "inputs": [
+        {
+          "type": "private",
+          "id": "2396193741519583325455380490845478044286434561528035163769192567243187128024field",
+          "value": "ciphertext1qyqyacm82wuxmfv2gzaq2c5e3fazv5u9hzkux74p4gyv7u802qtkgysnnszwy"
+        }
+      ],
+      "outputs": [
+        {
+          "type": "future",
+          "id": "2857585540372732459120588460391384511051007761721420415167743896921431216949field",
+          "value": "{\n  program_id: st_pop.aleo,\n  function_name: pop_empty,\n  arguments: [\n    false\n  ]\n}"
+        }
+      ],
+      "tpk": "6223993625416480301222083605665009952635050544167351823999175015617047907739group",
+      "tcm": "977415150373916840305274696857733446843892716774355312787273576773934898910field",
+      "scm": "5037557008019796145137123779047634221493028901381994352840589090928659321805field"
+    }
+  ],
+  "global_state_root": "sr1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq6gk0xu"
+}
+

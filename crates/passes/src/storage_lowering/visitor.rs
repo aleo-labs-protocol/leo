@@ -29,6 +29,8 @@ pub struct StorageLoweringVisitor<'a> {
     // Lowering can reuse a source node ID for an expression with different operands.
     pub source_discardability: IndexMap<NodeID, bool>,
     pub lowered_discardability: IndexMap<NodeID, bool>,
+    /// Accumulated condition guard when lowering expressions inside one or more ternary branches.
+    pub ternary_guard: Option<Expression>,
 }
 
 pub(super) fn can_discard(expr: &Expression, state: &CompilerState, cache: &mut IndexMap<NodeID, bool>) -> bool {
@@ -226,6 +228,10 @@ impl StorageLoweringVisitor<'_> {
 
     pub fn binary_expr(&mut self, left: Expression, op: BinaryOperation, right: Expression) -> Expression {
         BinaryExpression { op, left, right, span: Span::default(), id: self.state.node_builder.next_id() }.into()
+    }
+
+    pub fn unary_expr(&mut self, op: UnaryOperation, receiver: Expression) -> Expression {
+        UnaryExpression { op, receiver, span: Span::default(), id: self.state.node_builder.next_id() }.into()
     }
 
     /// Records the wrapper name emitted by older compilers for a dynamic read of root library storage.
