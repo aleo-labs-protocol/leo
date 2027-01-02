@@ -56,8 +56,14 @@ impl Type {
     pub const U8: Type = Type(12);
     pub const UNIT: Type = Type(8);
 
-    pub fn index(self) -> usize {
+    pub const fn index(self) -> usize {
         self.0 as usize
+    }
+
+    /// Reconstructs a [`Type`] handle from its raw interned index.
+    #[inline]
+    pub const fn from_index(index: u32) -> Self {
+        Self(index)
     }
 }
 
@@ -93,7 +99,8 @@ impl TypeInterner {
             TypeKind::Integer(IntegerType::I64),
             TypeKind::Integer(IntegerType::I128),
         ];
-        let mut storage: IndexSet<TypeKind, FxBuildHasher> = IndexSet::with_hasher(FxBuildHasher::default());
+        let mut storage: IndexSet<TypeKind, FxBuildHasher> =
+            IndexSet::with_capacity_and_hasher(64, FxBuildHasher::default());
         for d in preintern {
             storage.insert(d);
         }
@@ -101,13 +108,97 @@ impl TypeInterner {
         Self { storage: RefCell::new(storage) }
     }
 
+    /// Fast path mapping the 22 pre-interned ground variants directly to their `const` [`Type`]
+    /// handles without cloning, canonicalizing, borrowing `RefCell`, or hashing.
+    #[inline]
+    const fn preinterned(data: &TypeKind) -> Option<Type> {
+        const INTEGERS: [Type; 10] = [
+            Type::U8,
+            Type::U16,
+            Type::U32,
+            Type::U64,
+            Type::U128,
+            Type::I8,
+            Type::I16,
+            Type::I32,
+            Type::I64,
+            Type::I128,
+        ];
+        match data {
+            TypeKind::Err => Some(Type::ERR),
+            TypeKind::Address => Some(Type::ADDRESS),
+            TypeKind::Boolean => Some(Type::BOOLEAN),
+            TypeKind::Field => Some(Type::FIELD),
+            TypeKind::Group => Some(Type::GROUP),
+            TypeKind::Scalar => Some(Type::SCALAR),
+            TypeKind::Signature => Some(Type::SIGNATURE),
+            TypeKind::String => Some(Type::STRING),
+            TypeKind::Unit => Some(Type::UNIT),
+            TypeKind::Numeric => Some(Type::NUMERIC),
+            TypeKind::Identifier => Some(Type::IDENTIFIER),
+            TypeKind::DynRecord => Some(Type::DYN_RECORD),
+            TypeKind::Integer(int_ty) => {
+                let idx = *int_ty as u8 as usize;
+                if idx < INTEGERS.len() { Some(INTEGERS[idx]) } else { None }
+            }
+            _ => None,
+        }
+    }
+
+    /// Fast conservative check for whether `data` is already in canonical form (zero spans/IDs
+    /// and canonical children), allowing cache misses to skip redundant `canonicalize()` reallocations.
+    fn is_already_canonical(data: &TypeKind) -> bool {
+        match data {
+            TypeKind::Err
+            | TypeKind::Address
+            | TypeKind::Boolean
+            | TypeKind::Field
+            | TypeKind::Group
+            | TypeKind::Integer(_)
+            | TypeKind::Identifier
+            | TypeKind::DynRecord
+            | TypeKind::Scalar
+            | TypeKind::Signature
+            | TypeKind::String
+            | TypeKind::Numeric
+            | TypeKind::Unit => true,
+            TypeKind::Optional(opt) => Self::is_already_canonical(&opt.inner),
+            TypeKind::Vector(vec_ty) => Self::is_already_canonical(&vec_ty.element_type),
+            TypeKind::Array(arr) => {
+                Self::is_already_canonical(&arr.element_type)
+                    && matches!(
+                        arr.length.as_ref(),
+                        crate::Expression::Literal(lit)
+                            if lit.span == leo_span::Span::default() && lit.id == crate::NodeID::default()
+                    )
+            }
+            TypeKind::Tuple(tup) => tup.elements().iter().all(Self::is_already_canonical),
+            TypeKind::Composite(comp) => {
+                comp.path.user_program().is_none()
+                    && comp.path.qualifier().is_empty()
+                    && comp.path.identifier().span == leo_span::Span::default()
+                    && comp.path.identifier().id == crate::NodeID::default()
+                    && comp.path.span == leo_span::Span::default()
+                    && comp.path.id == crate::NodeID::default()
+                    && comp.const_arguments.is_empty()
+            }
+            _ => false,
+        }
+    }
+
     /// `&self`, not `&mut`, so callers can intern mid-expression without restructuring borrows.
+    #[inline]
     pub fn intern(&self, data: &TypeKind) -> Type {
-        let canonical = data.clone().canonicalize();
-        let mut s = self.storage.borrow_mut();
-        if let Some(idx) = s.get_index_of(&canonical) {
+        if let Some(ty) = Self::preinterned(data) {
+            return ty;
+        }
+        // Fast path for already-interned non-ground types: avoids cloning, canonicalizing, and
+        // dropping heap-allocated `Box`/`Vec` children on cache hits.
+        if let Some(idx) = self.storage.borrow().get_index_of(data) {
             return Type(idx as u32);
         }
+        let canonical = if Self::is_already_canonical(data) { data.clone() } else { data.clone().canonicalize() };
+        let mut s = self.storage.borrow_mut();
         let (idx, _) = s.insert_full(canonical);
         Type(idx as u32)
     }
@@ -115,8 +206,10 @@ impl TypeInterner {
     /// Resolve a canonical [`Type`] handle back to a cloned [`TypeKind`]. Panics if `ty`
     /// is not a valid handle for this interner (shouldn't happen in practice — see
     /// [`Type::default`] which uses the pre-interned `Type::ERR`).
+    #[inline]
     pub fn resolve(&self, ty: Type) -> TypeKind {
-        self.storage.borrow().get_index(ty.index()).expect("Invalid Type handle").clone()
+        let storage = self.storage.borrow();
+        storage.get_index(ty.index()).expect("Invalid Type handle").clone()
     }
 }
 
@@ -186,5 +279,51 @@ mod tests {
     #[test]
     fn default_id_is_err() {
         assert_eq!(Type::default(), Type::ERR);
+    }
+
+    #[test]
+    fn preinterned_matches_storage() {
+        let i = TypeInterner::new();
+        for raw in 0..Type::NUM_PREINTERNED {
+            let handle = Type::from_index(raw);
+            let resolved = i.resolve(handle);
+            assert_eq!(TypeInterner::preinterned(&resolved), Some(handle));
+            assert_eq!(resolved, i.storage.borrow().get_index(raw as usize).unwrap().clone());
+        }
+        let opt = TypeKind::Optional(crate::OptionalType { inner: Box::new(TypeKind::Boolean) });
+        assert_eq!(TypeInterner::preinterned(&opt), None);
+        let handle = i.intern(&opt);
+        assert_eq!(handle.index() as u32, Type::NUM_PREINTERNED);
+        assert_eq!(TypeInterner::preinterned(&i.resolve(handle)), None);
+    }
+
+    #[test]
+    fn non_ground_canonical_and_non_canonical_deduplicate() {
+        let i = TypeInterner::new();
+        let canonical_arr = TypeKind::Array(crate::ArrayType {
+            element_type: Box::new(TypeKind::Integer(IntegerType::U32)),
+            length: Box::new(crate::Expression::Literal(crate::Literal {
+                variant: crate::LiteralVariant::Integer(IntegerType::U32, "4".into()),
+                span: leo_span::Span::default(),
+                id: crate::NodeID::default(),
+            })),
+        });
+        let non_canonical_arr = TypeKind::Array(crate::ArrayType {
+            element_type: Box::new(TypeKind::Integer(IntegerType::U32)),
+            length: Box::new(crate::Expression::Literal(crate::Literal {
+                variant: crate::LiteralVariant::Integer(IntegerType::U32, "4".into()),
+                span: leo_span::Span::dummy(),
+                id: 42,
+            })),
+        });
+        assert!(TypeInterner::is_already_canonical(&canonical_arr));
+        assert!(!TypeInterner::is_already_canonical(&non_canonical_arr));
+
+        let h1 = i.intern(&non_canonical_arr);
+        let h2 = i.intern(&canonical_arr);
+        let h3 = i.intern(&canonical_arr);
+        assert_eq!(h1, h2);
+        assert_eq!(h2, h3);
+        assert_eq!(i.resolve(h1), canonical_arr);
     }
 }
