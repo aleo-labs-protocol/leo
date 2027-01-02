@@ -242,11 +242,14 @@ impl TypeCheckingVisitor<'_> {
     }
 
     /// Use this method when you know the actual type.
-    /// Emits an error to the handler if the `actual` type is not equal to the `expected` type.
+    /// Emits an error to the handler if the `actual` type cannot coerce to the `expected` type.
     pub fn assert_and_return_type(&mut self, actual: TypeKind, expected: &Option<TypeKind>, span: Span) -> TypeKind {
         // If expected is `TypeKind::Err`, we don't want to actually report a redundant error.
-        if expected.is_some() && !matches!(expected, Some(TypeKind::Err)) {
-            self.check_eq_types(&Some(actual.clone()), expected, span);
+        if let Some(expected) = expected
+            && !matches!(expected, TypeKind::Err)
+            && !actual.can_coerce_to(expected)
+        {
+            self.check_eq_types(&Some(actual.clone()), &Some(expected.clone()), span);
         }
         actual
     }
@@ -439,12 +442,10 @@ impl TypeCheckingVisitor<'_> {
                 // Expect exactly one argument
                 let [opt] = arguments else { panic!("number of arguments is already checked") };
 
-                // If an expected type is provided, wrap it in Optional for type-checking
-                let opt_ty = if let Some(expected) = expected {
-                    self.visit_expression(
-                        opt,
-                        &Some(TypeKind::Optional(OptionalType { inner: Box::new(expected.clone()) })),
-                    )
+                // If an expected type is provided, unwrap an outer optional expectation first so
+                // we check `opt` against `T?` rather than `T??`.
+                let opt_ty = if let Some(expected) = self.unwrap_optional_type(expected) {
+                    self.visit_expression(opt, &Some(TypeKind::Optional(OptionalType { inner: Box::new(expected) })))
                 } else {
                     self.visit_expression(opt, &None)
                 };
@@ -456,13 +457,14 @@ impl TypeCheckingVisitor<'_> {
                 // Expect exactly two arguments: the optional and the fallback value
                 let [opt, fallback] = arguments else { panic!("number of arguments is already checked") };
 
-                if let Some(expected) = expected {
-                    // Both arguments are typed based on the expected type
+                if let Some(expected) = self.unwrap_optional_type(expected) {
+                    // Both arguments are typed based on the unwrapped expected type:
+                    // `opt` expects `T?` and `fallback` expects `T`.
                     let opt_ty = self.visit_expression(
                         opt,
                         &Some(TypeKind::Optional(OptionalType { inner: Box::new(expected.clone()) })),
                     );
-                    let fallback_ty = self.visit_expression(fallback, &Some(expected.clone()));
+                    let fallback_ty = self.visit_expression(fallback, &Some(expected));
                     vec![(opt_ty, opt), (fallback_ty, fallback)]
                 } else {
                     // Infer type from the optional argument
